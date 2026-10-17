@@ -1,0 +1,32 @@
+meta {
+  name: Update lead status
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/leads/{{leadId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "called",
+    "notes": "Called, prefers Saturday morning."
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Update lead status", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

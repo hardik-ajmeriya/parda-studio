@@ -1,0 +1,33 @@
+meta {
+  name: Add payment
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/admin/orders/{{orderId}}/payments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "amount": 5000,
+    "method": "cash",
+    "reference": ""
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Add payment", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

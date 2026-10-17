@@ -1,0 +1,48 @@
+meta {
+  name: Book visit
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/visits/book
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "quoteId": "{{quoteId}}",
+    "customer": {
+      "name": "Meera Shah",
+      "phone": "+919800000001"
+    },
+    "address": {
+      "line1": "[House, street]",
+      "area": "Kalawad Road",
+      "city": "Rajkot",
+      "pincode": "360005"
+    },
+    "preferredDate": "2026-10-24",
+    "slot": "morning",
+    "windowsCount": 2,
+    "needs": [
+      "curtains",
+      "sheers"
+    ]
+  }
+}
+
+vars:post-response {
+  visitId: res.body.data._id
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Book visit", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

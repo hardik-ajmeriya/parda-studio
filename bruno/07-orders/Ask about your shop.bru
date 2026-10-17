@@ -1,0 +1,32 @@
+meta {
+  name: Ask about your shop
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/admin/ai/ask
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "question": "Which fabric sold most this month?"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Ask about your shop", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.answer).to.be.a("string");
+  });
+}

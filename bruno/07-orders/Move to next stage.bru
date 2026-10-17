@@ -1,0 +1,33 @@
+meta {
+  name: Move to next stage
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/orders/{{orderId}}/stage
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "stage": "stitching",
+    "note": "Sent to tailor.",
+    "dueDate": "2026-10-28"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Move to next stage", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

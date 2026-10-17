@@ -1,0 +1,43 @@
+meta {
+  name: Update window after visit
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/quotes/{{quoteId}}/windows/{{windowId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "measured": {
+      "widthCm": 186,
+      "heightCm": 212
+    },
+    "style": "pinch_pleat",
+    "lining": "dimout",
+    "hardware": "track",
+    "photos": []
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Update window after visit", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.total).to.be.a("number");
+  });
+}
+
+docs {
+  Server recalculates lines and total from the pricing settings.
+}

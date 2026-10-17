@@ -1,0 +1,22 @@
+meta {
+  name: Fabric detail
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/fabrics/{{fabricSlug}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Fabric detail", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data).to.have.property("pricePerMetre");
+  });
+}

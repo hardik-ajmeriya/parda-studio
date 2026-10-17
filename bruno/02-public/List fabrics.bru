@@ -1,0 +1,36 @@
+meta {
+  name: List fabrics
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/fabrics?category=curtain&quality=standard&colour=honey&page=1&limit=12
+  body: none
+  auth: none
+}
+
+params:query {
+  category: curtain
+  quality: standard
+  colour: honey
+  page: 1
+  limit: 12
+}
+
+vars:post-response {
+  fabricId: res.body.data.items[0]._id
+  fabricSlug: res.body.data.items[0].slug
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("List fabrics", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.items).to.be.an("array");
+    expect(res.body.data).to.have.property("total");
+  });
+}

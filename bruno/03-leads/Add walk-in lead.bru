@@ -1,0 +1,44 @@
+meta {
+  name: Add walk-in lead
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/admin/leads
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "customer": {
+      "name": "Pooja Joshi",
+      "phone": "+919800000005",
+      "area": "Mavdi",
+      "city": "Rajkot",
+      "language": "en"
+    },
+    "source": "walk_in",
+    "need": "Blinds for office, 3 windows",
+    "notes": "Wants grey or white."
+  }
+}
+
+vars:post-response {
+  walkInLeadId: res.body.data._id
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Add walk-in lead", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

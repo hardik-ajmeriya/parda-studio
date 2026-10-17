@@ -1,0 +1,34 @@
+meta {
+  name: Send quote on WhatsApp
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/admin/quotes/{{quoteId}}/send
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "channel": "whatsapp",
+    "language": "en",
+    "message": "Hi Meera, your final quote for 2 windows is ready. PDF attached. – Parda Studio",
+    "attachPdf": true
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Send quote on WhatsApp", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

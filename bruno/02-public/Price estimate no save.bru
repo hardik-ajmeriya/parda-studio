@@ -1,0 +1,61 @@
+meta {
+  name: Price estimate (no save)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/quotes/estimate
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "windows": [
+      {
+        "room": "Living room",
+        "product": "curtain_sheer",
+        "fabricId": "{{fabricId}}",
+        "colour": "Honey",
+        "sheerFabricId": "{{sheerId}}",
+        "style": "pinch_pleat",
+        "lining": "dimout",
+        "hardware": "track",
+        "mount": "outside",
+        "widthCm": 180,
+        "heightCm": 210,
+        "openFrom": "both_sides"
+      },
+      {
+        "room": "Bedroom",
+        "product": "curtain",
+        "fabricId": "{{fabricId2}}",
+        "colour": "Stone",
+        "style": "ripple_fold",
+        "lining": "blackout",
+        "hardware": "rod",
+        "mount": "outside",
+        "widthCm": 150,
+        "heightCm": 240,
+        "openFrom": "one_side"
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Price estimate (no save)", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.total).to.be.a("number");
+    expect(res.body.data.windows[0].lines).to.be.an("array");
+  });
+}
+
+docs {
+  Used by the Design & Quote page on every change. Saves nothing.
+}

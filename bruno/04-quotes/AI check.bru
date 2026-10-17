@@ -1,0 +1,34 @@
+meta {
+  name: AI check
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/admin/quotes/{{quoteId}}/ai-check
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("AI check", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.checks).to.be.an("array");
+  });
+}
+
+docs {
+  Checks size changes, stock and unusual prices. Returns checks: [{level: warn|ok|info, text}].
+}

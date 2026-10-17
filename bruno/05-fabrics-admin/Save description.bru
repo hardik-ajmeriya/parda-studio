@@ -1,0 +1,35 @@
+meta {
+  name: Save description
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/fabrics/{{newFabricId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "description": {
+      "en": "A warm, softly textured plain with a natural slub.",
+      "gu": "હની લિનન ગરમ, નરમ ટેક્સચર વાળું કાપડ છે.",
+      "hi": "हनी लिनन गर्म, मुलायम बनावट वाला कपड़ा है।"
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Save description", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

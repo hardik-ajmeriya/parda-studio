@@ -1,0 +1,22 @@
+meta {
+  name: View quote (customer link)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/quotes/public/{{publicToken}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("View quote (customer link)", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.number).to.equal(bru.getVar("quoteNumber"));
+  });
+}

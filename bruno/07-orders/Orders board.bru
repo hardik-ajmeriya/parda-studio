@@ -1,0 +1,31 @@
+meta {
+  name: Orders board
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/admin/orders?stage=&page=1&limit=50
+  body: none
+  auth: bearer
+}
+
+params:query {
+  stage: 
+  page: 1
+  limit: 50
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Orders board", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

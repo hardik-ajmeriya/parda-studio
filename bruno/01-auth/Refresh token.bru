@@ -1,0 +1,29 @@
+meta {
+  name: Refresh token
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/auth/refresh
+  body: none
+  auth: none
+}
+
+vars:post-response {
+  accessToken: res.body.data.accessToken
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Refresh token", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}
+
+docs {
+  Uses the refresh cookie. No body.
+}

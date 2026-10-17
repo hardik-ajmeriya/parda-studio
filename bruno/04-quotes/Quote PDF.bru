@@ -1,0 +1,25 @@
+meta {
+  name: Quote PDF
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/admin/quotes/{{quoteId}}/pdf
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Quote PDF", function () {
+    expect(res.headers["content-type"]).to.contain("application/pdf");
+  });
+}

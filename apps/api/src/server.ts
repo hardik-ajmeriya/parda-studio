@@ -1,0 +1,21 @@
+import { env } from './config/env.js';
+import { connectDb, disconnectDb } from './db/connect.js';
+import { createApp } from './app.js';
+
+async function main() {
+  await connectDb(env.MONGO_URI);
+  const server = createApp().listen(env.PORT, () => console.log(`Parda Studio API on http://localhost:${env.PORT}`));
+  const shutdown = async () => {
+    server.close();
+    await disconnectDb();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+main().catch((err) => {
+  console.error('Could not start the API:', err.message);
+  console.error('Is MongoDB running? Try: npm run db:up');
+  process.exit(1);
+});

@@ -1,0 +1,60 @@
+meta {
+  name: Add fabric
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/admin/fabrics
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Honey linen",
+    "category": "curtain",
+    "quality": "standard",
+    "type": "linen_look",
+    "pricePerMetre": 450,
+    "widthCm": 280,
+    "composition": "[Composition]",
+    "lightControl": "filtering",
+    "care": "[Care method]",
+    "stockMetres": 22,
+    "lowStockAt": 10,
+    "colours": [
+      {
+        "name": "Honey",
+        "hex": "#E2C27B"
+      },
+      {
+        "name": "Sand",
+        "hex": "#D9CDB8"
+      }
+    ],
+    "bestFor": [
+      "living",
+      "bedroom"
+    ],
+    "isActive": true
+  }
+}
+
+vars:post-response {
+  newFabricId: res.body.data._id
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Add fabric", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

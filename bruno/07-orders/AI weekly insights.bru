@@ -1,0 +1,30 @@
+meta {
+  name: AI weekly insights
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/admin/ai/insights?week=2026-W43
+  body: none
+  auth: bearer
+}
+
+params:query {
+  week: 2026-W43
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("AI weekly insights", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.items).to.be.an("array");
+  });
+}

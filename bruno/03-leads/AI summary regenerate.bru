@@ -1,0 +1,30 @@
+meta {
+  name: AI summary (regenerate)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/admin/leads/{{leadId}}/ai-summary
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("AI summary (regenerate)", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.chance).to.be.oneOf(["low","medium","high"]);
+  });
+}

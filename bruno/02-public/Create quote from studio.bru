@@ -1,0 +1,80 @@
+meta {
+  name: Create quote (from studio)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/quotes
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customer": {
+      "name": "Meera Shah",
+      "phone": "+919800000001",
+      "area": "Kalawad Road",
+      "city": "Rajkot",
+      "language": "gu"
+    },
+    "windows": [
+      {
+        "room": "Living room",
+        "product": "curtain_sheer",
+        "fabricId": "{{fabricId}}",
+        "colour": "Honey",
+        "sheerFabricId": "{{sheerId}}",
+        "style": "pinch_pleat",
+        "lining": "dimout",
+        "hardware": "track",
+        "mount": "outside",
+        "widthCm": 180,
+        "heightCm": 210,
+        "openFrom": "both_sides"
+      },
+      {
+        "room": "Bedroom",
+        "product": "curtain",
+        "fabricId": "{{fabricId2}}",
+        "colour": "Stone",
+        "style": "ripple_fold",
+        "lining": "blackout",
+        "hardware": "rod",
+        "mount": "outside",
+        "widthCm": 150,
+        "heightCm": 240,
+        "openFrom": "one_side"
+      }
+    ],
+    "source": "website",
+    "wantsVisit": true,
+    "consent": {
+      "whatsapp": true,
+      "terms": true
+    }
+  }
+}
+
+vars:post-response {
+  quoteId: res.body.data._id
+  quoteNumber: res.body.data.number
+  publicToken: res.body.data.publicToken
+  leadId: res.body.data.leadId
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Create quote (from studio)", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.number).to.match(/^QT-\d+$/);
+  });
+}
+
+docs {
+  Also creates a Lead (source: website) and starts the AI summary in the background.
+}

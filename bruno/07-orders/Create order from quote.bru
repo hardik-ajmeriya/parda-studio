@@ -1,0 +1,41 @@
+meta {
+  name: Create order from quote
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/admin/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "quoteId": "{{quoteId}}",
+    "advance": {
+      "amount": 5000,
+      "method": "upi",
+      "reference": "UPI-SAMPLE-0001"
+    },
+    "dueDate": "2026-10-30"
+  }
+}
+
+vars:post-response {
+  orderId: res.body.data._id
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Create order from quote", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

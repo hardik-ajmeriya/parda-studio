@@ -1,0 +1,25 @@
+meta {
+  name: Get pricing rules
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/settings/pricing
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Get pricing rules", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

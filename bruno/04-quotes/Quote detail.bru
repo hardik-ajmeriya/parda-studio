@@ -1,0 +1,29 @@
+meta {
+  name: Quote detail
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/admin/quotes/{{quoteId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+vars:post-response {
+  windowId: res.body.data.windows[0]._id
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Quote detail", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

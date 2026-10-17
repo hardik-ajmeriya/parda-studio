@@ -1,0 +1,46 @@
+meta {
+  name: Add fitting visit
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/admin/visits
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "fitting",
+    "quoteId": "{{quoteId}}",
+    "date": "2026-10-26",
+    "startTime": "15:00",
+    "durationMin": 90,
+    "assignedTo": "{{fitterId}}",
+    "address": {
+      "line1": "[House, street]",
+      "area": "Kalawad Road",
+      "city": "Rajkot",
+      "pincode": "360005"
+    }
+  }
+}
+
+vars:post-response {
+  fittingVisitId: res.body.data._id
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Add fitting visit", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

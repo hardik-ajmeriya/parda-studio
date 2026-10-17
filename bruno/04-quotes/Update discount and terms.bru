@@ -1,0 +1,37 @@
+meta {
+  name: Update discount and terms
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/quotes/{{quoteId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "discount": {
+      "type": "flat",
+      "value": 500
+    },
+    "advancePercent": 50,
+    "validDays": 15,
+    "notes": "Fitting on Saturday."
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Update discount and terms", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Monthly stats
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/admin/stats/monthly?month=2026-10
+  body: none
+  auth: bearer
+}
+
+params:query {
+  month: 2026-10
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Monthly stats", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

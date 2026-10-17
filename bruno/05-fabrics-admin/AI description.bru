@@ -1,0 +1,43 @@
+meta {
+  name: AI description
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/admin/fabrics/{{newFabricId}}/ai-description
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "languages": [
+      "en",
+      "gu",
+      "hi"
+    ],
+    "tone": "warm",
+    "maxWords": 45,
+    "useImages": true
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("AI description", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.description).to.have.all.keys("en","gu","hi");
+  });
+}
+
+docs {
+  Returns a draft. Nothing is saved until you PATCH the fabric.
+}

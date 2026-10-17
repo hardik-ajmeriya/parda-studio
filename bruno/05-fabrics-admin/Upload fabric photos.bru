@@ -1,0 +1,34 @@
+meta {
+  name: Upload fabric photos
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/admin/fabrics/{{newFabricId}}/images
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:multipart-form {
+  images: @file(./sample/honey-room.jpg)
+  kind: room
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Upload fabric photos", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}
+
+docs {
+  Multipart upload. Pick a JPG in Bruno before running. Max 5 MB each.
+}

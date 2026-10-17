@@ -1,0 +1,57 @@
+meta {
+  name: Update pricing rules
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/admin/settings/pricing
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "stitching": {
+      "eyelet": 150,
+      "pinch_pleat": 250,
+      "ripple_fold": 300
+    },
+    "fullness": {
+      "eyelet": 2.0,
+      "pinch_pleat": 2.5,
+      "ripple_fold": 2.2
+    },
+    "liningPerMetre": {
+      "standard": 120,
+      "dimout": 180,
+      "blackout": 240
+    },
+    "hardwarePerFt": {
+      "rod": 90,
+      "track": 140
+    },
+    "fittingPerWindow": 300,
+    "hemAllowanceCm": 30,
+    "gstPercent": 0,
+    "roundTo": 10
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Update pricing rules", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}
+
+docs {
+  Owner only. Sample numbers; replace with the shop price list. gstPercent to confirm with the shop.
+}

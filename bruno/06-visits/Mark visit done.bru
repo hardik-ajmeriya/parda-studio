@@ -1,0 +1,36 @@
+meta {
+  name: Mark visit done
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/visits/{{visitId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "done",
+    "notes": "Window 1 is 186 cm, not 180.",
+    "samplesShown": [
+      "Honey",
+      "Ivory"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Mark visit done", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

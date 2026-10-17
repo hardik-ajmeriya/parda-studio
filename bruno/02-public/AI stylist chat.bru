@@ -1,0 +1,47 @@
+meta {
+  name: AI stylist chat
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/ai/stylist/chat
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "sessionId": null,
+    "message": "My living room gets very hot after 3 pm. What should I choose?",
+    "language": "en",
+    "context": {
+      "room": "Living room",
+      "facing": "west",
+      "fabricIds": [
+        "{{fabricId}}"
+      ],
+      "quoteId": "{{quoteId}}"
+    }
+  }
+}
+
+vars:post-response {
+  chatSessionId: res.body.data.sessionId
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("AI stylist chat", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.reply).to.be.a("string");
+    expect(res.body.data.suggestions).to.be.an("array");
+  });
+}
+
+docs {
+  Reply plus up to 3 fabric suggestions. Rate limited per IP.
+}

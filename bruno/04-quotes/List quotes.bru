@@ -1,0 +1,31 @@
+meta {
+  name: List quotes
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/quotes?status=draft&page=1&limit=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: draft
+  page: 1
+  limit: 20
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("List quotes", function () {
+    expect(res.body.success).to.equal(true);
+  });
+}

@@ -1,0 +1,34 @@
+meta {
+  name: AI route plan
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/admin/visits/route-plan
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "date": "2026-10-21",
+    "startFrom": "shop"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("AI route plan", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.stops).to.be.an("array");
+    expect(res.body.data).to.have.property("minutesSaved");
+  });
+}

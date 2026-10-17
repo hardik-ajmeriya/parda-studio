@@ -1,0 +1,35 @@
+meta {
+  name: AI suggested reply
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/admin/leads/{{leadId}}/ai-reply
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "language": "gu",
+    "tone": "friendly",
+    "goal": "book_visit",
+    "maxWords": 40
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("AI suggested reply", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.text).to.be.a("string");
+  });
+}
