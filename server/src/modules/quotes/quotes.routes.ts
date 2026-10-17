@@ -1,0 +1,50 @@
+import { Router } from 'express';
+import crypto from 'node:crypto';
+import rateLimit from 'express-rate-limit';
+import { validateBody } from '../../middleware/validate.js';
+import { AppError, ok } from '../../lib/http.js';
+import { Quote } from '../../models/Quote.js';
+import { Lead } from '../../models/Lead.js';
+import { nextNumber } from '../../models/Counter.js';
+import { createQuoteSchema, estimateSchema } from './quotes.schemas.js';
+import { priceWindows } from './quotes.service.js';
+import { summariseLeadInBackground } from '../ai/lead-summary.js';
+
+const createLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { success: false, error: { code: 'TOO_MANY_REQUESTS', message: 'Too many quotes from this device. Please call us instead.' } } });
+
+export const quotesRouter = Router();
+
+quotesRouter.post('/estimate', validateBody(estimateSchema), async (req, res) => {
+  return ok(res, await priceWindows(req.body.windows));
+});
+
+quotesRouter.post('/', createLimiter, validateBody(createQuoteSchema), async (req, res) => {
+  const { customer, windows, source, wantsVisit } = req.body;
+  const priced = await priceWindows(windows);
+  const lead = await Lead.create({
+    customer, source, status: 'new',
+    need: `${windows.length} window${windows.length > 1 ? 's' : ''} · ${[...new Set(windows.map((w: { product: string }) => w.product.replace('_', ' + ')))].join(', ')}`,
+  });
+  const quote = await Quote.create({
+    number: await nextNumber('quote', 'QT'),
+    publicToken: crypto.randomBytes(18).toString('base64url'),
+    customer, source, wantsVisit, leadId: lead._id, status: 'submitted',
+    windows: priced.windows, subtotal: priced.subtotal, gstPercent: priced.gstPercent, gst: priced.gst, total: priced.total,
+    validUntil: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
+  });
+  lead.quoteId = quote._id;
+  await lead.save();
+  summariseLeadInBackground(String(lead._id));
+  return ok(res, { _id: quote._id, number: quote.number, publicToken: quote.publicToken, leadId: lead._id, total: quote.total, windows: quote.windows, validUntil: quote.validUntil }, 201);
+});
+
+quotesRouter.get('/public/:token', async (req, res) => {
+  const quote = await Quote.findOne({ publicToken: req.params.token })
+    .select('number customer.name windows subtotal discountAmount gstPercent gst total advancePercent status validUntil createdAt')
+    .populate('windows.fabricId', 'name slug images colours')
+    .populate('windows.sheerFabricId', 'name slug')
+    .lean();
+  if (!quote) throw new AppError(404, 'NOT_FOUND', 'Quote not found');
+  return ok(res, quote);
+});

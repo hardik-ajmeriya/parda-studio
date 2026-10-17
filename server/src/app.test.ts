@@ -42,6 +42,31 @@ describe('API without a database', () => {
     expect(res.body.success).toBe(false);
   });
 
+  it('POST /api/quotes/estimate needs at least one window', async () => {
+    const res = await request(await load()).post('/api/quotes/estimate').send({ windows: [] });
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields).toHaveProperty('windows');
+  });
+
+  it('POST /api/quotes/estimate checks sizes and sheer choice', async () => {
+    const res = await request(await load()).post('/api/quotes/estimate').send({ windows: [{
+      room: 'Living', product: 'curtain_sheer', fabricId: '665f00000000000000000001', widthCm: 5, heightCm: 210 }] });
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields).toHaveProperty('windows.0.widthCm');
+  });
+
+  it('POST /api/visits/book rejects a past date', async () => {
+    const res = await request(await load()).post('/api/visits/book').send({
+      customer: { name: 'Test', phone: '+919800000001' }, address: { line1: 'House 1', area: 'Mavdi' }, preferredDate: '2020-01-01', slot: 'morning' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields).toHaveProperty('preferredDate');
+  });
+
+  it('POST /api/ai/stylist/chat needs a message', async () => {
+    const res = await request(await load()).post('/api/ai/stylist/chat').send({ message: '' });
+    expect(res.status).toBe(400);
+  });
+
   it('broken JSON is 400', async () => {
     const res = await request(await load()).post('/api/auth/login').set('Content-Type', 'application/json').send('{bad');
     expect(res.status).toBe(400);

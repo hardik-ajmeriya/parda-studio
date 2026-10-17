@@ -1,7 +1,7 @@
 meta {
   name: Book visit
   type: http
-  seq: 6
+  seq: 7
 }
 
 post {
@@ -23,7 +23,7 @@ body:json {
       "city": "Rajkot",
       "pincode": "360005"
     },
-    "preferredDate": "2026-10-24",
+    "preferredDate": "{{visitDate}}",
     "slot": "morning",
     "windowsCount": 2,
     "needs": [
@@ -35,6 +35,12 @@ body:json {
 
 vars:post-response {
   visitId: res.body.data._id
+}
+
+script:pre-request {
+  // Always 3 days from today so the request never goes stale.
+  const d = new Date(Date.now() + 3 * 864e5 + 5.5 * 3600e3);
+  bru.setVar("visitDate", d.toISOString().slice(0, 10));
 }
 
 assert {

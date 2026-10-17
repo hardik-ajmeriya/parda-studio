@@ -1,0 +1,31 @@
+import { Types } from 'mongoose';
+import { Fabric } from '../../models/Fabric.js';
+import { getPricing } from '../../models/Setting.js';
+import { AppError } from '../../lib/http.js';
+import { priceWindow, quoteTotals } from '../../lib/pricing.js';
+import type { WindowIn } from './quotes.schemas.js';
+
+/** Looks up the fabrics and prices every window. Throws 400 with a field path when a fabric is wrong. */
+export async function priceWindows(windows: WindowIn[]) {
+  const ids = [...new Set(windows.flatMap((w) => [w.fabricId, w.sheerFabricId].filter(Boolean) as string[]))];
+  const fabrics = await Fabric.find({ _id: { $in: ids.map((i) => new Types.ObjectId(i)) }, isActive: true }).lean();
+  const byId = new Map(fabrics.map((f) => [String(f._id), f]));
+  const rules = await getPricing();
+
+  const priced = windows.map((w, i) => {
+    const fabric = byId.get(w.fabricId);
+    if (!fabric) throw new AppError(400, 'VALIDATION_ERROR', 'Fabric not found', { [`windows.${i}.fabricId`]: 'This fabric is not available' });
+    const wantBlind = w.product === 'blinds';
+    if (wantBlind !== (fabric.category === 'blind')) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Wrong fabric type', { [`windows.${i}.fabricId`]: wantBlind ? 'Pick a blind fabric' : 'Pick a curtain or sheer fabric' });
+    }
+    const sheer = w.sheerFabricId ? byId.get(w.sheerFabricId) ?? null : null;
+    if (w.sheerFabricId && (!sheer || sheer.category !== 'sheer')) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Sheer not found', { [`windows.${i}.sheerFabricId`]: 'Pick a sheer fabric' });
+    }
+    const p = priceWindow(w, fabric, sheer, rules);
+    return { ...w, lines: p.lines, total: p.total };
+  });
+  const totals = quoteTotals(priced.map((p) => p.total), null, rules.gstPercent);
+  return { windows: priced, ...totals, gstPercent: rules.gstPercent };
+}

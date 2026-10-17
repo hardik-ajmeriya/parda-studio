@@ -19,7 +19,7 @@ cd "D:\Portfolio Projects\parda-studio"
 npm install
 copy server\.env.example server\.env          # then edit server\.env
 npm run db:up                                  # starts MongoDB in Docker
-npm run seed                                   # creates the owner login from .env
+npm run seed                                   # owner login + sample fabrics + sample price rules
 npm run dev                                    # API :5000 + website :5173 together
 ```
 
@@ -44,7 +44,10 @@ Check it works:
 | Bruno folder | Status |
 |---|---|
 | 01-auth | Built |
-| 02-public … 08-settings | Next |
+| 02-public | Built: fabrics, price estimate, create quote, quote link, book visit, AI stylist |
+| 03-leads … 08-settings | Next |
+
+AI is optional: add `ANTHROPIC_API_KEY` to `server/.env` for real AI replies. Without it the stylist uses simple built-in rules.
 
 Automated tests: `npm test` (no database needed).
 All names, phones and prices in seeds and Bruno are sample data.

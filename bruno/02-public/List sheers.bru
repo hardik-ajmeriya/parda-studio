@@ -1,0 +1,37 @@
+meta {
+  name: List sheers
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/fabrics?category=sheer
+  body: none
+  auth: none
+}
+
+params:query {
+  category: sheer
+}
+
+script:post-response {
+  const items = res.body.data.items || [];
+  const ivory = items.find((f) => f.slug === "ivory-sheer") || items[0];
+  if (ivory) bru.setVar("sheerId", ivory._id);
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("List sheers", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.items.every((f) => f.category === "sheer")).to.equal(true);
+    expect(res.body.data.items[0]).to.not.have.property("stockMetres");
+  });
+}
+
+docs {
+  Saves sheerId for the quote requests.
+}

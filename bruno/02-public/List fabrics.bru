@@ -5,22 +5,24 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/fabrics?category=curtain&quality=standard&colour=honey&page=1&limit=12
+  url: {{baseUrl}}/api/fabrics?category=curtain&page=1&limit=20
   body: none
   auth: none
 }
 
 params:query {
   category: curtain
-  quality: standard
-  colour: honey
   page: 1
-  limit: 12
+  limit: 20
 }
 
-vars:post-response {
-  fabricId: res.body.data.items[0]._id
-  fabricSlug: res.body.data.items[0].slug
+script:post-response {
+  const items = res.body.data.items || [];
+  const bySlug = (s) => items.find((f) => f.slug === s);
+  const honey = bySlug("honey-linen") || items[0];
+  const stone = bySlug("stone-weave") || items[1];
+  if (honey) { bru.setVar("fabricId", honey._id); bru.setVar("fabricSlug", honey.slug); }
+  if (stone) bru.setVar("fabricId2", stone._id);
 }
 
 assert {

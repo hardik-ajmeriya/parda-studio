@@ -7,6 +7,10 @@ import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { ok } from './lib/http.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { fabricsRouter } from './modules/fabrics/fabrics.routes.js';
+import { quotesRouter } from './modules/quotes/quotes.routes.js';
+import { visitsPublicRouter } from './modules/visits/visits.routes.js';
+import { aiPublicRouter } from './modules/ai/ai.routes.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
 export function createApp() {
@@ -23,6 +27,10 @@ export function createApp() {
     ok(res, { status: 'ok', db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected', time: new Date().toISOString() }),
   );
   app.use('/api/auth', authRouter);
+  app.use('/api/fabrics', fabricsRouter);
+  app.use('/api/quotes', quotesRouter);
+  app.use('/api/visits', visitsPublicRouter);
+  app.use('/api/ai', aiPublicRouter);
 
   app.use(notFound);
   app.use(errorHandler);
