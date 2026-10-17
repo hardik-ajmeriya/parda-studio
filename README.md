@@ -5,8 +5,8 @@ MERN stack in TypeScript, built step by step and tested with Bruno.
 
 | Folder | What it is |
 |---|---|
-| `apps/api` | Express 5 + MongoDB (Mongoose) API |
-| `apps/web` | React site (coming next) |
+| `client` | React + Vite + TypeScript: customer website and admin panel |
+| `server` | Express 5 + MongoDB (Mongoose) API |
 | `bruno` | Bruno collection for every endpoint (open this folder in Bruno) |
 | `docker-compose.yml` | Local MongoDB |
 
@@ -17,18 +17,21 @@ Needs Node 20+ and Docker Desktop.
 ```powershell
 cd "D:\Portfolio Projects\parda-studio"
 npm install
-copy apps\api\.env.example apps\api\.env      # then edit apps\api\.env
+copy server\.env.example server\.env          # then edit server\.env
 npm run db:up                                  # starts MongoDB in Docker
 npm run seed                                   # creates the owner login from .env
-npm run dev:api                                # API on http://localhost:5000
+npm run dev                                    # API :5000 + website :5173 together
 ```
 
-In `apps/api/.env` set:
+In `server/.env` set:
 - `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`: two different long random strings
   (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`)
 - `SEED_ADMIN_PASSWORD`: your admin password (8+ characters)
 
-Check it works: open http://localhost:5000/api/health
+Check it works:
+- http://localhost:5000/api/health → API and database status
+- http://localhost:5173 → website
+- http://localhost:5173/admin → admin login (uses the seeded owner)
 
 ## Test with Bruno
 

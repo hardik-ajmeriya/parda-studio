@@ -10,7 +10,7 @@ async function main() {
   const phone = process.env.SEED_ADMIN_PHONE;
   const password = process.env.SEED_ADMIN_PASSWORD;
   if (!phone || !password || password.length < 8) {
-    throw new Error('Set SEED_ADMIN_PHONE and SEED_ADMIN_PASSWORD (8+ characters) in apps/api/.env');
+    throw new Error('Set SEED_ADMIN_PHONE and SEED_ADMIN_PASSWORD (8+ characters) in server/.env');
   }
   await connectDb(env.MONGO_URI);
   const passwordHash = await bcrypt.hash(password, 12);

@@ -1,13 +1,22 @@
 {
   "name": "parda-studio",
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w server && npm run build -w client",
     "db:up": "docker compose up -d mongo",
     "db:down": "docker compose down",
-    "dev:api": "npm run dev -w apps/api",
-    "seed": "npm run seed -w apps/api",
-    "typecheck": "npm run typecheck -w apps/api",
-    "test": "npm test -w apps/api"
+    "seed": "npm run seed -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "test": "npm test -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6"
   }
 }
