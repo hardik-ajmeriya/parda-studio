@@ -16,9 +16,15 @@ auth:bearer {
 
 body:json {
   {
-    "date": "2026-10-21",
+    "date": "{{visitDate}}",
     "startFrom": "shop"
   }
+}
+
+script:pre-request {
+  // Same day as the visit booked in 02-public (3 days ahead).
+  const ist = (days) => new Date(Date.now() + days * 864e5 + 5.5 * 3600e3).toISOString().slice(0, 10);
+  if (!bru.getVar("visitDate")) bru.setVar("visitDate", ist(3));
 }
 
 assert {
@@ -30,5 +36,6 @@ tests {
     expect(res.body.success).to.equal(true);
     expect(res.body.data.stops).to.be.an("array");
     expect(res.body.data).to.have.property("minutesSaved");
+    expect(res.body.data.samples).to.be.an("array");
   });
 }

@@ -1,7 +1,7 @@
 meta {
   name: Add fitting visit
   type: http
-  seq: 2
+  seq: 3
 }
 
 post {
@@ -18,7 +18,7 @@ body:json {
   {
     "type": "fitting",
     "quoteId": "{{quoteId}}",
-    "date": "2026-10-26",
+    "date": "{{fitDate}}",
     "startTime": "15:00",
     "durationMin": 90,
     "assignedTo": "{{fitterId}}",
@@ -35,6 +35,11 @@ vars:post-response {
   fittingVisitId: res.body.data._id
 }
 
+script:pre-request {
+  const ist = (days) => new Date(Date.now() + days * 864e5 + 5.5 * 3600e3).toISOString().slice(0, 10);
+  bru.setVar("fitDate", ist(5));
+}
+
 assert {
   res.status: eq 201
 }
@@ -42,5 +47,7 @@ assert {
 tests {
   test("Add fitting visit", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.status).to.equal("booked");
+    expect(res.body.data.customer.name).to.be.a("string");
   });
 }

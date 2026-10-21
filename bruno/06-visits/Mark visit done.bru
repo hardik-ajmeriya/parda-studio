@@ -1,7 +1,7 @@
 meta {
   name: Mark visit done
   type: http
-  seq: 3
+  seq: 5
 }
 
 patch {
@@ -32,5 +32,6 @@ assert {
 tests {
   test("Mark visit done", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.status).to.equal("done");
   });
 }

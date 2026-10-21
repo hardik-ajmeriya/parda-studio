@@ -1,0 +1,40 @@
+meta {
+  name: List team
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/team?role=fitter
+  body: none
+  auth: bearer
+}
+
+params:query {
+  role: fitter
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const fitter = (res.body.data.items || [])[0];
+  if (fitter) bru.setVar("fitterId", fitter._id);
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("List team", function () {
+    expect(res.body.data.items).to.be.an("array");
+    expect(res.body.data.items.every((u) => u.role === "fitter")).to.equal(true);
+    expect(res.body.data.items[0]).to.not.have.property("passwordHash");
+  });
+}
+
+docs {
+  People you can assign visits to. Saves fitterId (the seed creates a sample fitter).
+}
