@@ -49,7 +49,10 @@ Check it works:
 | 04-quotes | Built: list, detail, measured sizes (auto re-price), discount and terms, quote check, WhatsApp link, PDF |
 | 05-fabrics-admin | Built: admin list with stock, add, edit price/stock, photo upload, AI description (en/gu/hi, can read the photo), CSV price import |
 | 06-visits | Built: team list, calendar (up to 6 weeks), add/confirm/reschedule/assign, mark done, route plan with samples to carry |
-| 07-orders, 08-settings | Next |
+| 07-orders | Built: order from quote with advance, board by stage (late / due soon), stage moves, payments, monthly stats, weekly to-do insights, ask about your shop |
+| 08-settings | Built: price rules (owner only can change) with an example price |
+
+All 8 Bruno folders are built. Next: the React screens.
 
 AI is optional: add `ANTHROPIC_API_KEY` to `server/.env` for real AI replies. Without it the stylist uses simple built-in rules.
 

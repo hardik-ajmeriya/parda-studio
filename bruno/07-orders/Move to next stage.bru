@@ -18,8 +18,13 @@ body:json {
   {
     "stage": "stitching",
     "note": "Sent to tailor.",
-    "dueDate": "2026-10-28"
+    "dueDate": "{{stitchDue}}"
   }
+}
+
+script:pre-request {
+  const ist = (days) => new Date(Date.now() + days * 864e5 + 5.5 * 3600e3).toISOString().slice(0, 10);
+  bru.setVar("stitchDue", ist(6));
 }
 
 assert {
@@ -29,5 +34,7 @@ assert {
 tests {
   test("Move to next stage", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.stage).to.equal("stitching");
+    expect(res.body.data.timeline).to.have.length(2);
   });
 }

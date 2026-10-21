@@ -16,6 +16,9 @@ import { adminQuotesRouter } from './modules/quotes/admin-quotes.routes.js';
 import { adminFabricsRouter, UPLOAD_ROOT } from './modules/fabrics/admin-fabrics.routes.js';
 import { adminVisitsRouter } from './modules/visits/admin-visits.routes.js';
 import { teamRouter } from './modules/team/team.routes.js';
+import { ordersRouter } from './modules/orders/orders.routes.js';
+import { statsRouter } from './modules/stats/stats.routes.js';
+import { settingsRouter } from './modules/settings/settings.routes.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
 export function createApp() {
@@ -42,6 +45,9 @@ export function createApp() {
   app.use('/api/admin/fabrics', adminFabricsRouter);
   app.use('/api/admin/visits', adminVisitsRouter);
   app.use('/api/admin/team', teamRouter);
+  app.use('/api/admin/orders', ordersRouter);
+  app.use('/api/admin/settings', settingsRouter);
+  app.use('/api/admin', statsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

@@ -27,6 +27,7 @@ assert {
 tests {
   test("Ask about your shop", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.answer.length).to.be.greaterThan(10);
     expect(res.body.data.answer).to.be.a("string");
   });
 }

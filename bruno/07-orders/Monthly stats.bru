@@ -5,17 +5,22 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/admin/stats/monthly?month=2026-10
+  url: {{baseUrl}}/api/admin/stats/monthly?month={{month}}
   body: none
   auth: bearer
 }
 
 params:query {
-  month: 2026-10
+  month: {{month}}
 }
 
 auth:bearer {
   token: {{accessToken}}
+}
+
+script:pre-request {
+  const ist = (days) => new Date(Date.now() + days * 864e5 + 5.5 * 3600e3).toISOString().slice(0, 10);
+  bru.setVar("month", ist(0).slice(0, 7));
 }
 
 assert {
@@ -25,5 +30,7 @@ assert {
 tests {
   test("Monthly stats", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data).to.have.property("quoteToOrder");
+    expect(res.body.data.topFabrics).to.be.an("array");
   });
 }

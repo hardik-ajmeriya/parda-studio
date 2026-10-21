@@ -29,5 +29,6 @@ assert {
 tests {
   test("Add payment", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.paid).to.equal(10000);
   });
 }

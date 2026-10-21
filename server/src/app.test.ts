@@ -77,6 +77,11 @@ describe('API without a database', () => {
     expect(res.status).toBe(401);
   });
 
+  it('orders and stats need a login', async () => {
+    expect((await request(await load()).get('/api/admin/orders')).status).toBe(401);
+    expect((await request(await load()).get('/api/admin/stats/monthly')).status).toBe(401);
+  });
+
   it('broken JSON is 400', async () => {
     const res = await request(await load()).post('/api/auth/login').set('Content-Type', 'application/json').send('{bad');
     expect(res.status).toBe(400);

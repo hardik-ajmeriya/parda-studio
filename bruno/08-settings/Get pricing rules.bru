@@ -21,5 +21,7 @@ assert {
 tests {
   test("Get pricing rules", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.rules).to.have.property("stitching");
+    expect(res.body.data.example.total).to.be.a("number");
   });
 }

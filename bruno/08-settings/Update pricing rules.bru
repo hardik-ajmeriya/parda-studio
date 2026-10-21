@@ -49,6 +49,8 @@ assert {
 tests {
   test("Update pricing rules", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.rules.liningPerMetre.none).to.equal(0);
+    expect(res.body.data.example.total).to.equal(8330);
   });
 }
 

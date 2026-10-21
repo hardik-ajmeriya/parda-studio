@@ -27,5 +27,7 @@ assert {
 tests {
   test("Orders board", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.columns).to.have.all.keys("advance_paid","stitching","ready_to_fit","fitted");
+    expect(res.body.data.quoteSent).to.be.an("array");
   });
 }
