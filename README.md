@@ -65,7 +65,10 @@ All 8 Bruno folders are built.
 | Collection (/curtains, /fabrics) | Built: category chips, filters (quality, light, colour) kept in the URL, sort, fabric cards, AI tile, compare qualities |
 | Fabric detail (/fabrics/:slug) | Built: photo gallery, description in EN/ગુ/हि when written, price + estimate for a typical window, colours, specs, pairs well with, similar |
 | Book visit (/visit) | Built: form with date, time slot, windows, needs; linked to a quote via ?quote=; confirmation |
-| Admin: Quotes / Visits / Orders / Fabrics | Next |
+| Admin: Quotes | Built: list, measured sizes per window (re-price), discount / advance / validity, quote check, send on WhatsApp, PDF, create order |
+| Admin: Visits | Built: week calendar (measure / fitting / samples), confirm time, assign, mark done, cancel; day route plan with samples to carry |
+| Admin: Orders | Built: month numbers, this-week to-do, ask about your shop, board by stage, order sheet with stage moves, payments, timeline |
+| Admin: Fabrics | Built: table with stock status, edit price / stock / visibility, photo upload, AI description in 3 languages, add fabric, CSV import |
 
 Shop details (address, phone, WhatsApp, rating, reviews) live in `client/src/config/site.ts`. Values in [brackets] must come from the shop.
 Photos in `client/public/images` are sample catalogue photos: confirm the shop may use them before going live.

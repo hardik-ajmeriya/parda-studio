@@ -10,6 +10,10 @@ import { BookVisitPage } from './pages/shop/BookVisit';
 import { ComingSoon } from './pages/ComingSoon';
 import { Login } from './pages/admin/Login';
 import { Leads } from './pages/admin/leads/Leads';
+import { Quotes } from './pages/admin/quotes/Quotes';
+import { Visits } from './pages/admin/visits/Visits';
+import { Orders } from './pages/admin/orders/Orders';
+import { Fabrics } from './pages/admin/fabrics/Fabrics';
 import { RequireAuth } from './lib/auth';
 
 export function App() {
@@ -30,10 +34,11 @@ export function App() {
         <Route index element={<Navigate to="leads" replace />} />
         <Route path="leads" element={<Leads />} />
         <Route path="leads/:id" element={<Leads />} />
-        <Route path="quotes" element={<ComingSoon title="Quotes" />} />
-        <Route path="visits" element={<ComingSoon title="Visits" />} />
-        <Route path="orders" element={<ComingSoon title="Orders" />} />
-        <Route path="fabrics" element={<Collection />} />
+        <Route path="quotes" element={<Quotes />} />
+        <Route path="quotes/:id" element={<Quotes />} />
+        <Route path="visits" element={<Visits />} />
+        <Route path="orders" element={<Orders />} />
+        <Route path="fabrics" element={<Fabrics />} />
       </Route>
     </Routes>
   );

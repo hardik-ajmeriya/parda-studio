@@ -18,7 +18,7 @@ export async function weeklyInsights(): Promise<Insight[]> {
       out.push({ type: 'reorder', title: `Reorder ${f.name}`, text: `${f.name} is in ${f.share}% of quotes this month. Only ${f.stockMetres} m left.`, ref: f.fabricId });
     }
   }
-  const out0 = await Fabric.find({ isActive: true, stockMetres: { $lte: 0 }, category: { $ne: 'lining' } }).select('name').lean();
+  const out0 = await Fabric.find({ isActive: true, stockMetres: { $lte: 0 }, category: { $nin: ['lining', 'blind'] } }).select('name').lean();
   for (const f of out0) out.push({ type: 'reorder', title: `${f.name} is out of stock`, text: `${f.name} shows on the website but has no stock. Hide it or reorder.`, ref: f._id });
 
   const atRisk = await Order.find({ stage: { $in: ['advance_paid', 'stitching'] }, dueDate: { $lte: addDays(today, 2) } }).select('number customer.name dueDate stage windowsCount').lean();

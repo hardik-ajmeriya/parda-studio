@@ -82,8 +82,9 @@ adminFabricsRouter.get('/', async (req, res) => {
   if (show === 'active') filter.isActive = true;
   if (show === 'hidden') filter.isActive = false;
   const items = await Fabric.find(filter).sort({ category: 1, name: 1 }).lean();
-  const low = items.filter((f) => f.isActive && (f.stockMetres ?? 0) > 0 && (f.stockMetres ?? 0) <= (f.lowStockAt ?? 10)).length;
-  const out = items.filter((f) => f.isActive && (f.stockMetres ?? 0) <= 0).length;
+  const stocked = items.filter((f) => f.category !== 'blind');
+  const low = stocked.filter((f) => f.isActive && (f.stockMetres ?? 0) > 0 && (f.stockMetres ?? 0) <= (f.lowStockAt ?? 10)).length;
+  const out = stocked.filter((f) => f.isActive && (f.stockMetres ?? 0) <= 0).length;
   return ok(res, { items, total: items.length, stock: { low, out } });
 });
 

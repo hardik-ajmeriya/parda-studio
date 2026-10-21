@@ -39,3 +39,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const post = <T>(path: string, body?: unknown) => api<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
+
+/** Downloads a file that needs the admin token (e.g. a PDF) and opens it in a new tab. */
+export async function openAuthed(path: string) {
+  const res = await fetch(`/api${path}`, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, credentials: 'include' });
+  if (!res.ok) throw new ApiError(res.status, 'ERROR', 'Could not open the file');
+  const url = URL.createObjectURL(await res.blob());
+  window.open(url, '_blank', 'noopener');
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
