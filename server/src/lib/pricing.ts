@@ -47,7 +47,7 @@ export function priceWindow(w: WindowInput, fabric: PriceFabric | null, sheer: P
 
   if (w.product === 'blinds') {
     if (!fabric?.pricePerSqFt) throw new Error('Blind fabric has no price per sq ft');
-    add(`${fabric.name} blind`, up1((width * height) / 929.0304), 'sq ft', fabric.pricePerSqFt);
+    add(/blind$/i.test(fabric.name) ? fabric.name : `${fabric.name} blind`, up1((width * height) / 929.0304), 'sq ft', fabric.pricePerSqFt);
   } else {
     const panel = (f: PriceFabric, what: string, withLining: boolean) => {
       if (!f.pricePerMetre) throw new Error(`${f.name} has no price per metre`);
