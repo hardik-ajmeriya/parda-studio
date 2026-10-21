@@ -1,0 +1,35 @@
+meta {
+  name: Hide test fabric
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/fabrics/{{newFabricId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "isActive": false
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Hide test fabric", function () {
+    expect(res.body.data.isActive).to.equal(false);
+  });
+}
+
+docs {
+  Clean-up: hides the fabric this folder created, so test runs never show on the website.
+}

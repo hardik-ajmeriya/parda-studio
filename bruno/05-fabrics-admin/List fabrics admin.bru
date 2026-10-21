@@ -1,0 +1,36 @@
+meta {
+  name: List fabrics (admin)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/fabrics?show=&category=
+  body: none
+  auth: bearer
+}
+
+params:query {
+  show: 
+  category: 
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("List fabrics (admin)", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.items[0]).to.have.property("stockMetres");
+    expect(res.body.data.stock).to.have.all.keys("low", "out");
+  });
+}
+
+docs {
+  Admin list: includes hidden fabrics and stock. show = active | hidden | (empty for all).
+}

@@ -1,7 +1,7 @@
 meta {
   name: Upload fabric photos
   type: http
-  seq: 3
+  seq: 4
 }
 
 post {
@@ -26,6 +26,7 @@ assert {
 tests {
   test("Upload fabric photos", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.added[0].url).to.match(/^\/uploads\/fabrics\//);
   });
 }
 

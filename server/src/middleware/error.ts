@@ -12,6 +12,16 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     res.status(err.status).json({ success: false, error: { code: err.code, message: err.message, fields: err.fields } });
     return;
   }
+  if (err && typeof err === 'object' && (err as { name?: string }).name === 'MulterError') {
+    const code = (err as { code?: string }).code;
+    const message = code === 'LIMIT_FILE_SIZE' ? 'File is too big (max 5 MB for photos, 1 MB for CSV)' : code === 'LIMIT_FILE_COUNT' ? 'Too many files' : 'Upload failed';
+    res.status(400).json({ success: false, error: { code: 'BAD_FILE', message } });
+    return;
+  }
+  if (err && typeof err === 'object' && (err as { status?: number }).status === 404 && (err as { expose?: boolean }).expose) {
+    res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'File not found' } });
+    return;
+  }
   if (err instanceof SyntaxError && 'body' in err) {
     res.status(400).json({ success: false, error: { code: 'BAD_JSON', message: 'Request body is not valid JSON' } });
     return;

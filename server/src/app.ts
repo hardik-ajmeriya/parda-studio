@@ -13,13 +13,14 @@ import { visitsPublicRouter } from './modules/visits/visits.routes.js';
 import { aiPublicRouter } from './modules/ai/ai.routes.js';
 import { leadsRouter } from './modules/leads/leads.routes.js';
 import { adminQuotesRouter } from './modules/quotes/admin-quotes.routes.js';
+import { adminFabricsRouter, UPLOAD_ROOT } from './modules/fabrics/admin-fabrics.routes.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.use(cors({ origin: env.CORS_ORIGIN.split(','), credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
@@ -28,6 +29,7 @@ export function createApp() {
   app.get('/api/health', (_req, res) =>
     ok(res, { status: 'ok', db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected', time: new Date().toISOString() }),
   );
+  app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d', fallthrough: false }));
   app.use('/api/auth', authRouter);
   app.use('/api/fabrics', fabricsRouter);
   app.use('/api/quotes', quotesRouter);
@@ -35,6 +37,7 @@ export function createApp() {
   app.use('/api/ai', aiPublicRouter);
   app.use('/api/admin/leads', leadsRouter);
   app.use('/api/admin/quotes', adminQuotesRouter);
+  app.use('/api/admin/fabrics', adminFabricsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

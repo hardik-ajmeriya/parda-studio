@@ -6,7 +6,10 @@ export const aiEnabled = Boolean(key);
 export const AI_MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5';
 const client = key ? new Anthropic({ apiKey: key }) : null;
 
-export async function askClaude(system: string, messages: { role: 'user' | 'assistant'; content: string }[], maxTokens = 600): Promise<string> {
+export type ImageBlock = { type: 'image'; source: { type: 'base64'; media_type: 'image/jpeg' | 'image/png' | 'image/webp'; data: string } };
+type Content = string | (ImageBlock | { type: 'text'; text: string })[];
+
+export async function askClaude(system: string, messages: { role: 'user' | 'assistant'; content: Content }[], maxTokens = 600): Promise<string> {
   if (!client) throw new Error('AI is not configured');
   const res = await client.messages.create({ model: AI_MODEL, max_tokens: maxTokens, system, messages });
   return res.content.map((c) => (c.type === 'text' ? c.text : '')).join('').trim();
