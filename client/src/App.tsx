@@ -4,6 +4,9 @@ import { AdminLayout } from './layouts/AdminLayout';
 import { Home } from './pages/home/Home';
 import { Studio } from './pages/studio/Studio';
 import { QuoteView } from './pages/quote/QuoteView';
+import { Collection } from './pages/shop/Collection';
+import { FabricDetail } from './pages/shop/FabricDetail';
+import { BookVisitPage } from './pages/shop/BookVisit';
 import { ComingSoon } from './pages/ComingSoon';
 import { Login } from './pages/admin/Login';
 import { Leads } from './pages/admin/leads/Leads';
@@ -15,11 +18,11 @@ export function App() {
       <Route element={<SiteLayout />}>
         <Route index element={<Home />} />
         <Route path="studio" element={<Studio />} />
-        <Route path="curtains" element={<ComingSoon title="Curtains" />} />
-        <Route path="fabrics" element={<ComingSoon title="Fabrics" />} />
-        <Route path="fabrics/:slug" element={<ComingSoon title="Fabric detail" />} />
+        <Route path="curtains" element={<Collection />} />
+        <Route path="fabrics" element={<Collection />} />
+        <Route path="fabrics/:slug" element={<FabricDetail />} />
         <Route path="quote/:token" element={<QuoteView />} />
-        <Route path="visit" element={<ComingSoon title="Free measurement visit" />} />
+        <Route path="visit" element={<BookVisitPage />} />
         <Route path="*" element={<ComingSoon title="Page not found" />} />
       </Route>
       <Route path="admin/login" element={<Login />} />
@@ -30,7 +33,7 @@ export function App() {
         <Route path="quotes" element={<ComingSoon title="Quotes" />} />
         <Route path="visits" element={<ComingSoon title="Visits" />} />
         <Route path="orders" element={<ComingSoon title="Orders" />} />
-        <Route path="fabrics" element={<ComingSoon title="Fabrics" />} />
+        <Route path="fabrics" element={<Collection />} />
       </Route>
     </Routes>
   );

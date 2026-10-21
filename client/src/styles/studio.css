@@ -130,7 +130,8 @@
 .qwin h2 { margin: 0; font-size: 21px; font-weight: 600; }
 
 @media (max-width: 1068px) {
-  .studio-left, .studio-right, .quote-windows, .quote-side { grid-column: span 12; }
+  .studio-grid-main, .quote-grid { display: flex; flex-direction: column; }
+  .studio-left, .studio-right, .quote-windows, .quote-side { grid-column: span 12; width: 100%; }
   .studio-left { position: static; }
   .preview { height: 440px; }
 }

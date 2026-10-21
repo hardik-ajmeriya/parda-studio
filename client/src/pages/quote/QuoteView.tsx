@@ -64,7 +64,7 @@ export function QuoteView() {
               </tbody></table>
               <p className="fine">Stitched and fitted. Measurement visit is free. Final price after the visit.</p>
             </section>
-            <section className="card-dark"><b>Next: free visit</b><span>We measure every window and bring real samples. No payment now.</span><Link to="/visit" className="link-dark">Book a visit</Link></section>
+            <section className="card-dark"><b>Next: free visit</b><span>We measure every window and bring real samples. No payment now.</span><Link to={`/visit?quote=${token}`} className="link-dark">Book a visit</Link></section>
           </aside>
         </div>
       </div>

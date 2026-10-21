@@ -62,7 +62,10 @@ All 8 Bruno folders are built.
 | Design & Quote studio | Built: several windows, product, fabric by quality, sheer layer, style, lining, rod/track, size in cm or inches, live price per window and total, AI stylist that can apply a fabric, quote form, draft kept in the browser |
 | Quote page | Built: the customer's private link with every line, total and PDF |
 | Admin: Leads | Built: list with KPIs, search and status filter, lead detail with AI summary, their design, AI chat, notes, status, suggested WhatsApp reply (EN/ગુ/हि), book a visit, add walk-in |
-| Collection, Fabric, Book visit, Admin: Quotes / Visits / Orders / Fabrics | Next |
+| Collection (/curtains, /fabrics) | Built: category chips, filters (quality, light, colour) kept in the URL, sort, fabric cards, AI tile, compare qualities |
+| Fabric detail (/fabrics/:slug) | Built: photo gallery, description in EN/ગુ/हि when written, price + estimate for a typical window, colours, specs, pairs well with, similar |
+| Book visit (/visit) | Built: form with date, time slot, windows, needs; linked to a quote via ?quote=; confirmation |
+| Admin: Quotes / Visits / Orders / Fabrics | Next |
 
 Shop details (address, phone, WhatsApp, rating, reviews) live in `client/src/config/site.ts`. Values in [brackets] must come from the shop.
 Photos in `client/public/images` are sample catalogue photos: confirm the shop may use them before going live.

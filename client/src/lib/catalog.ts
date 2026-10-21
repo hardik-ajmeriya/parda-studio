@@ -4,8 +4,14 @@ import { api } from './api';
 export interface Fabric {
   _id: string; slug: string; name: string; category: 'curtain' | 'sheer' | 'lining' | 'blind';
   quality: 'economy' | 'standard' | 'premium'; type: string; lightControl: string;
-  pricePerMetre?: number; pricePerSqFt?: number; colours: { name: string; hex?: string }[]; images?: { url: string }[];
+  pricePerMetre?: number; pricePerSqFt?: number; colours: { name: string; hex?: string }[]; images?: { url: string; kind?: string }[];
+  widthCm?: number; composition?: string; care?: string; bestFor?: string[]; description?: { en?: string; gu?: string; hi?: string };
 }
+
+export const LIGHT_LABEL: Record<string, string> = { sheer: 'Lets light in', filtering: 'Light filtering', dimout: 'Dim-out', blackout: 'Blackout' };
+export const LIGHT_BAR: Record<string, number> = { sheer: 18, filtering: 45, dimout: 75, blackout: 96 };
+export const TYPE_LABEL: Record<string, string> = { plain: 'Plain', linen_look: 'Linen look', pattern: 'Pattern', blackout: 'Blackout', dimout: 'Dim-out', sheer: 'Sheer' };
+export const fabricPrice = (f: Fabric) => (f.pricePerSqFt ? `₹${f.pricePerSqFt.toLocaleString('en-IN')}/sq ft` : `₹${(f.pricePerMetre ?? 0).toLocaleString('en-IN')}/m`);
 
 const cache = new Map<string, Promise<Fabric[]>>();
 export function loadFabrics(category: Fabric['category']): Promise<Fabric[]> {
