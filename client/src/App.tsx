@@ -6,7 +6,7 @@ import { Studio } from './pages/studio/Studio';
 import { QuoteView } from './pages/quote/QuoteView';
 import { ComingSoon } from './pages/ComingSoon';
 import { Login } from './pages/admin/Login';
-import { AdminHome } from './pages/admin/AdminHome';
+import { Leads } from './pages/admin/leads/Leads';
 import { RequireAuth } from './lib/auth';
 
 export function App() {
@@ -25,7 +25,8 @@ export function App() {
       <Route path="admin/login" element={<Login />} />
       <Route path="admin" element={<RequireAuth><AdminLayout /></RequireAuth>}>
         <Route index element={<Navigate to="leads" replace />} />
-        <Route path="leads" element={<AdminHome />} />
+        <Route path="leads" element={<Leads />} />
+        <Route path="leads/:id" element={<Leads />} />
         <Route path="quotes" element={<ComingSoon title="Quotes" />} />
         <Route path="visits" element={<ComingSoon title="Visits" />} />
         <Route path="orders" element={<ComingSoon title="Orders" />} />
