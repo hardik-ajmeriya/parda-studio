@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
+import type { Types } from 'mongoose';
 import rateLimit from 'express-rate-limit';
 import { validateBody } from '../../middleware/validate.js';
 import { AppError, ok } from '../../lib/http.js';
@@ -8,7 +9,13 @@ import { Lead } from '../../models/Lead.js';
 import { nextNumber } from '../../models/Counter.js';
 import { createQuoteSchema, estimateSchema } from './quotes.schemas.js';
 import { priceWindows } from './quotes.service.js';
-import { summariseLeadInBackground } from '../ai/lead-summary.js';
+import { loadLeadDetail, makeSummary } from '../leads/leads.service.js';
+
+/** Fire-and-forget: the lead appears at once; the AI summary fills in a moment later. */
+function summariseInBackground(id: Types.ObjectId) {
+  void loadLeadDetail(id).then(makeSummary).then((aiSummary) => Lead.updateOne({ _id: id }, { aiSummary }))
+    .catch((err) => console.error('Lead summary failed:', err.message));
+}
 
 const createLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false,
   message: { success: false, error: { code: 'TOO_MANY_REQUESTS', message: 'Too many quotes from this device. Please call us instead.' } } });
@@ -35,7 +42,7 @@ quotesRouter.post('/', createLimiter, validateBody(createQuoteSchema), async (re
   });
   lead.quoteId = quote._id;
   await lead.save();
-  summariseLeadInBackground(String(lead._id));
+  summariseInBackground(lead._id);
   return ok(res, { _id: quote._id, number: quote.number, publicToken: quote.publicToken, leadId: lead._id, total: quote.total, windows: quote.windows, validUntil: quote.validUntil }, 201);
 });
 

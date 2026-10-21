@@ -45,7 +45,8 @@ Check it works:
 |---|---|
 | 01-auth | Built |
 | 02-public | Built: fabrics, price estimate, create quote, quote link, book visit, AI stylist |
-| 03-leads … 08-settings | Next |
+| 03-leads | Built: list with counts, detail (quote + visits + AI chat), walk-in, status, AI summary, AI reply |
+| 04-quotes … 08-settings | Next |
 
 AI is optional: add `ANTHROPIC_API_KEY` to `server/.env` for real AI replies. Without it the stylist uses simple built-in rules.
 

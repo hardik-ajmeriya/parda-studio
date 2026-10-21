@@ -5,6 +5,9 @@ import { validateBody } from '../../middleware/validate.js';
 import { ok } from '../../lib/http.js';
 import { ChatSession } from '../../models/ChatSession.js';
 import { stylistReply } from './stylist.js';
+import { Quote } from '../../models/Quote.js';
+import { Lead } from '../../models/Lead.js';
+import { Types } from 'mongoose';
 
 const chatSchema = z.object({
   sessionId: z.string().regex(/^[a-f\d]{24}$/i).nullish(),
@@ -26,7 +29,17 @@ export const aiPublicRouter = Router();
 aiPublicRouter.post('/stylist/chat', limiter, validateBody(chatSchema), async (req, res) => {
   const { sessionId, message, language, context } = req.body as z.infer<typeof chatSchema>;
   let session = sessionId ? await ChatSession.findById(sessionId) : null;
-  if (!session) session = await ChatSession.create({ language, context, messages: [] });
+  if (!session) {
+    session = await ChatSession.create({ language, context, messages: [] });
+    // When the chat starts from a saved quote, show it on that customer's lead.
+    if (context.quoteId && Types.ObjectId.isValid(context.quoteId)) {
+      const quote = await Quote.findById(context.quoteId).select('leadId').lean();
+      if (quote?.leadId) {
+        session.leadId = quote.leadId;
+        await Lead.updateOne({ _id: quote.leadId, chatSessionId: { $exists: false } }, { chatSessionId: session._id });
+      }
+    }
+  }
   const history = session.messages.map((m) => ({ role: m.role as 'user' | 'assistant', text: m.text ?? '' }));
   const out = await stylistReply(history, message, language, context);
   session.messages.push({ role: 'user', text: message }, { role: 'assistant', text: out.reply });

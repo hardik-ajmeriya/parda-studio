@@ -11,6 +11,7 @@ import { fabricsRouter } from './modules/fabrics/fabrics.routes.js';
 import { quotesRouter } from './modules/quotes/quotes.routes.js';
 import { visitsPublicRouter } from './modules/visits/visits.routes.js';
 import { aiPublicRouter } from './modules/ai/ai.routes.js';
+import { leadsRouter } from './modules/leads/leads.routes.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
 export function createApp() {
@@ -31,6 +32,7 @@ export function createApp() {
   app.use('/api/quotes', quotesRouter);
   app.use('/api/visits', visitsPublicRouter);
   app.use('/api/ai', aiPublicRouter);
+  app.use('/api/admin/leads', leadsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

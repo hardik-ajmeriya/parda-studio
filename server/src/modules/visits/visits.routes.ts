@@ -8,9 +8,8 @@ import { Visit } from '../../models/Visit.js';
 import { Quote } from '../../models/Quote.js';
 import { Lead } from '../../models/Lead.js';
 import { phone } from '../quotes/quotes.schemas.js';
+import { todayIST } from '../../lib/time.js';
 
-// Today's date in shop time (India), as YYYY-MM-DD.
-const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 const bookSchema = z.object({
   quoteId: z.string().regex(/^[a-f\d]{24}$/i).optional(),

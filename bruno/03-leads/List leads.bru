@@ -5,13 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/admin/leads?status=new&source=&q=&page=1&limit=20
+  url: {{baseUrl}}/api/admin/leads?status=&source=&q=&page=1&limit=20
   body: none
   auth: bearer
 }
 
 params:query {
-  status: new
+  status: 
   source: 
   q: 
   page: 1
@@ -30,5 +30,7 @@ tests {
   test("List leads", function () {
     expect(res.body.success).to.equal(true);
     expect(res.body.data.items).to.be.an("array");
+    expect(res.body.data.stats).to.have.all.keys("newToday","visitsToday","quotesWaiting");
+    expect(res.body.data.counts).to.have.property("new");
   });
 }
