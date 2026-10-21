@@ -1,0 +1,47 @@
+meta {
+  name: Add staff user
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/admin/users
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Sample Staff",
+    "phone": "{{newStaffPhone}}",
+    "role": "staff",
+    "password": "Sample#Staff123"
+  }
+}
+
+script:pre-request {
+  bru.setVar("newStaffPhone", "+9197" + String(Date.now()).slice(-8));
+}
+
+script:post-response {
+  bru.setVar("staffId", res.body.data._id);
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Add staff user", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.role).to.equal("staff");
+  });
+}
+
+docs {
+  Owner only. Sample data; a new phone each run.
+}

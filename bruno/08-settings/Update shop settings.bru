@@ -1,0 +1,37 @@
+meta {
+  name: Update shop settings
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/admin/settings/shop
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "hideOutOfStock": false,
+    "blockOutOfStockQuotes": true
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Update shop settings", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.blockOutOfStockQuotes).to.equal(true);
+  });
+}
+
+docs {
+  Owner only. hideOutOfStock removes fabrics with no stock from the website; blockOutOfStockQuotes stops customers saving quotes with them.
+}

@@ -63,59 +63,195 @@ export function Fabrics() {
   );
 }
 
-function FabricPanel({ f, onSaved }: { f: F; onSaved: () => void }) {
-  const [form, setForm] = useState({ price: f.pricePerSqFt ?? f.pricePerMetre ?? 0, stockMetres: f.stockMetres, lowStockAt: f.lowStockAt, isActive: f.isActive, composition: f.composition ?? '', care: f.care ?? '' });
-  const [desc, setDesc] = useState({ en: f.description?.en ?? '', gu: f.description?.gu ?? '', hi: f.description?.hi ?? '' });
-  const [lang, setLang] = useState<'en' | 'gu' | 'hi'>('en');
-  const [tone, setTone] = useState('warm');
-  const [busy, setBusy] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  const file = useRef<HTMLInputElement>(null);
-  const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(null), 2200); };
+type Tab = 'details' | 'stock' | 'photos' | 'text';
+interface Move { _id: string; change: number; balanceAfter: number; reason: string; note?: string; createdAt: string; by?: { name: string }; orderId?: { number: string } }
+const REASON: Record<string, string> = { order: 'Used for order', order_cancelled: 'Order cancelled', restock: 'Received', adjust: 'Stock count', import: 'Price list import', opening: 'Opening stock' };
 
-  async function save(body: Record<string, unknown>, what = 'Saved') {
-    setBusy('save');
-    try { await api(`/admin/fabrics/${f._id}`, { method: 'PATCH', body: JSON.stringify(body) }); onSaved(); flash(what); } catch (e) { setMsg(errText(e)); } finally { setBusy(null); }
+function FabricPanel({ f, onSaved }: { f: F; onSaved: () => void }) {
+  const [tab, setTab] = useState<Tab>('details');
+  const [msg, setMsg] = useState<string | null>(null);
+  const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(null), 2400); };
+  const [label, tone] = stockTone(f);
+  return (
+    <aside className="fab-panel">
+      <div className="fp-head"><b>{f.name}</b><span className={`st ${tone}`}>{label}</span><a className="btn line small" href={`/fabrics/${f.slug}`} target="_blank" rel="noreferrer">View on site</a></div>
+      <div className="seg seg-sm" role="tablist" aria-label="Fabric sections">
+        {([['details', 'Details'], ['stock', 'Stock'], ['photos', 'Photos'], ['text', 'Description']] as [Tab, string][]).map(([v, l]) => (
+          <button key={v} type="button" role="tab" aria-selected={tab === v} aria-checked={tab === v} onClick={() => setTab(v)}>{l}</button>
+        ))}
+      </div>
+      {tab === 'details' && <DetailsTab f={f} onSaved={onSaved} flash={flash} />}
+      {tab === 'stock' && <StockTab f={f} onSaved={onSaved} flash={flash} />}
+      {tab === 'photos' && <PhotosTab f={f} onSaved={onSaved} flash={flash} />}
+      {tab === 'text' && <TextTab f={f} onSaved={onSaved} flash={flash} />}
+      {msg && <p className="saved" role="status">{msg}</p>}
+    </aside>
+  );
+}
+
+type TabProps = { f: F; onSaved: () => void; flash: (t: string) => void };
+
+function DetailsTab({ f, onSaved, flash }: TabProps) {
+  const isBlind = f.category === 'blind';
+  const [d, setD] = useState({ name: f.name, quality: f.quality, type: f.type, lightControl: f.lightControl, widthCm: f.widthCm ?? 140,
+    price: f.pricePerSqFt ?? f.pricePerMetre ?? 0, lowStockAt: f.lowStockAt, composition: f.composition ?? '', care: f.care ?? '', isActive: f.isActive,
+    colours: f.colours.map((c) => ({ name: c.name, hex: c.hex ?? '#cccccc' })) });
+  const [err, setErr] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const setColour = (i: number, patch: Partial<{ name: string; hex: string }>) => setD({ ...d, colours: d.colours.map((c, j) => (j === i ? { ...c, ...patch } : c)) });
+  async function save() {
+    setBusy(true); setErr({});
+    try {
+      await api(`/admin/fabrics/${f._id}`, { method: 'PATCH', body: JSON.stringify({
+        name: d.name, quality: d.quality, ...(f.category === 'curtain' ? { type: d.type, lightControl: d.lightControl } : {}), widthCm: d.widthCm,
+        [isBlind ? 'pricePerSqFt' : 'pricePerMetre']: d.price, lowStockAt: d.lowStockAt, composition: d.composition || undefined, care: d.care || undefined,
+        isActive: d.isActive, colours: d.colours.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), hex: c.hex })),
+      }) });
+      onSaved(); flash('Details saved');
+    } catch (e) { setErr(fieldErrors(e)); flash(errText(e)); } finally { setBusy(false); }
   }
+  return (
+    <div className="fp-tab">
+      <div className="fp-fields">
+        <label className="span2">Name<input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} aria-invalid={!!err.name} /></label>
+        <label>Quality<select value={d.quality} onChange={(e) => setD({ ...d, quality: e.target.value })}><option value="economy">Economy</option><option value="standard">Standard</option><option value="premium">Premium</option></select></label>
+        <label>{isBlind ? 'Price / sq ft (₹)' : 'Price / m (₹)'}<input inputMode="numeric" value={d.price} onChange={(e) => setD({ ...d, price: Number(e.target.value.replace(/\D/g, '')) })} /></label>
+        {f.category === 'curtain' && <>
+          <label>Look<select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value })}><option value="plain">Plain</option><option value="linen_look">Linen look</option><option value="pattern">Pattern</option><option value="dimout">Dim-out</option><option value="blackout">Blackout</option></select></label>
+          <label>Light<select value={d.lightControl} onChange={(e) => setD({ ...d, lightControl: e.target.value })}><option value="filtering">Light filtering</option><option value="dimout">Dim-out</option><option value="blackout">Blackout</option></select></label>
+        </>}
+        {!isBlind && <label>Roll width (cm)<input inputMode="numeric" value={d.widthCm} onChange={(e) => setD({ ...d, widthCm: Number(e.target.value.replace(/\D/g, '')) })} /></label>}
+        {!isBlind && <label>Warn below (m)<input inputMode="numeric" value={d.lowStockAt} onChange={(e) => setD({ ...d, lowStockAt: Number(e.target.value.replace(/\D/g, '')) })} /></label>}
+        <label>Made of<input value={d.composition} onChange={(e) => setD({ ...d, composition: e.target.value })} /></label>
+        <label>Care<input value={d.care} onChange={(e) => setD({ ...d, care: e.target.value })} /></label>
+      </div>
+      <div className="colours-edit">
+        <b>Colours</b>
+        {d.colours.map((c, i) => (
+          <div key={i} className="colour-row">
+            <input type="color" value={c.hex} onChange={(e) => setColour(i, { hex: e.target.value })} aria-label={`Colour ${i + 1}`} />
+            <input value={c.name} onChange={(e) => setColour(i, { name: e.target.value })} placeholder="Colour name" aria-label={`Colour ${i + 1} name`} />
+            <button type="button" className="x-btn" aria-label={`Remove ${c.name}`} onClick={() => setD({ ...d, colours: d.colours.filter((_, j) => j !== i) })}>×</button>
+          </div>
+        ))}
+        <button type="button" className="link-btn" onClick={() => setD({ ...d, colours: [...d.colours, { name: '', hex: '#cccccc' }] })}>+ Add colour</button>
+      </div>
+      <label className="toggle-row"><input type="checkbox" checked={d.isActive} onChange={(e) => setD({ ...d, isActive: e.target.checked })} />Show on website</label>
+      <button type="button" className="btn primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save details'}</button>
+    </div>
+  );
+}
+
+function StockTab({ f, onSaved, flash }: TabProps) {
+  const [moves, setMoves] = useState<Move[] | null>(null);
+  const [mode, setMode] = useState<'received' | 'set'>('received');
+  const [metres, setMetres] = useState('');
+  const [note, setNote] = useState('');
+  const [now, setNow] = useState(f.stockMetres);
+  const load = useCallback(() => api<{ items: Move[] }>(`/admin/fabrics/${f._id}/stock`).then((r) => setMoves(r.items)).catch(() => setMoves([])), [f._id]);
+  useEffect(() => { void load(); }, [load]);
+  if (f.category === 'blind') return <p className="muted">Blinds are made to order, so there is no stock to track.</p>;
+  async function save() {
+    try {
+      const r = await post<{ stockMetres: number }>(`/admin/fabrics/${f._id}/stock`, { mode, metres: Number(metres), note: note || undefined });
+      setNow(r.stockMetres); setMetres(''); setNote(''); void load(); onSaved(); flash(mode === 'received' ? 'Stock added' : 'Stock count saved');
+    } catch (e) { flash(errText(e)); }
+  }
+  return (
+    <div className="fp-tab">
+      <div className="stock-now"><span>In stock</span><b className={now <= 0 ? 'neg' : now <= f.lowStockAt ? 'low' : ''}>{now} m</b><span className="muted">Warns below {f.lowStockAt} m</span></div>
+      <div className="seg seg-sm" role="radiogroup" aria-label="Kind of change">
+        <button type="button" role="radio" aria-checked={mode === 'received'} onClick={() => setMode('received')}>+ Received</button>
+        <button type="button" role="radio" aria-checked={mode === 'set'} onClick={() => setMode('set')}>Stock count</button>
+      </div>
+      <div className="fp-fields">
+        <label>{mode === 'received' ? 'Metres received' : 'Metres counted'}<input inputMode="decimal" value={metres} onChange={(e) => setMetres(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0" /></label>
+        <label>Note<input value={note} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'received' ? 'Supplier, bill no.' : 'Why it changed'} /></label>
+      </div>
+      <button type="button" className="btn primary" disabled={!metres} onClick={save}>{mode === 'received' ? `Add ${metres || 0} m` : `Set to ${metres || 0} m`}</button>
+      <p className="fine">Orders take fabric out automatically; a cancelled order puts it back.</p>
+      <b>History</b>
+      <ul className="moves">
+        {moves === null && <li className="muted">Loading…</li>}
+        {moves?.length === 0 && <li className="muted">No changes yet.</li>}
+        {moves?.map((m) => (
+          <li key={m._id}>
+            <b className={m.change < 0 ? 'neg' : 'pos'}>{m.change > 0 ? '+' : ''}{m.change} m</b>
+            <span>{REASON[m.reason] ?? m.reason}{m.orderId ? ` · ${m.orderId.number}` : ''}{m.note && m.reason !== 'order' ? ` · ${m.note}` : ''}</span>
+            <span className="muted">{new Date(m.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}{m.by ? ` · ${m.by.name}` : ''} · left {m.balanceAfter} m</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PhotosTab({ f, onSaved, flash }: TabProps) {
+  const [images, setImages] = useState(f.images ?? []);
+  const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
   async function upload(files: FileList | null) {
     if (!files?.length) return;
     const fd = new FormData(); for (const x of Array.from(files)) fd.append('images', x); fd.append('kind', 'room');
-    setBusy('upload');
-    try { await api(`/admin/fabrics/${f._id}/images`, { method: 'POST', body: fd }); onSaved(); flash('Photo added'); } catch (e) { setMsg(errText(e)); } finally { setBusy(null); if (file.current) file.current.value = ''; }
+    setBusy(true);
+    try { const r = await api<{ images: typeof images }>(`/admin/fabrics/${f._id}/images`, { method: 'POST', body: fd }); setImages(r.images); onSaved(); flash('Photo added'); }
+    catch (e) { flash(errText(e)); } finally { setBusy(false); if (file.current) file.current.value = ''; }
   }
-  async function write() {
-    setBusy('ai');
-    try { const r = await post<{ description: typeof desc; ai: boolean }>(`/admin/fabrics/${f._id}/ai-description`, { languages: ['en', 'gu', 'hi'], tone, maxWords: 45 }); setDesc({ ...desc, ...r.description }); flash(r.ai ? 'Draft written by AI. Check it, then save.' : 'Template text. Edit it, then save.'); }
-    catch (e) { setMsg(errText(e)); } finally { setBusy(null); }
+  async function order(next: typeof images) {
+    try { const r = await api<{ images: typeof images }>(`/admin/fabrics/${f._id}/images`, { method: 'PUT', body: JSON.stringify({ urls: next.map((i) => i.url) }) }); setImages(r.images); onSaved(); } catch (e) { flash(errText(e)); }
   }
-  const isBlind = f.category === 'blind';
+  async function remove(url: string) {
+    if (!window.confirm('Delete this photo?')) return;
+    try { const r = await api<{ images: typeof images }>(`/admin/fabrics/${f._id}/images`, { method: 'DELETE', body: JSON.stringify({ url }) }); setImages(r.images); onSaved(); flash('Photo deleted'); } catch (e) { flash(errText(e)); }
+  }
+  const move = (i: number, d: -1 | 1) => { const n = [...images]; [n[i], n[i + d]] = [n[i + d], n[i]]; void order(n); };
   return (
-    <aside className="fab-panel">
-      <div className="fp-head"><b>{f.name}</b><a className="btn line small" href={`/fabrics/${f.slug}`} target="_blank" rel="noreferrer">View on site</a></div>
-      <div className="fp-photos">
-        <img src={fabricPhoto(f)} alt="" />
-        {(f.images ?? []).filter((i) => i.url.startsWith('/uploads/')).slice(0, 3).map((i) => <img key={i.url} src={i.url} alt="" />)}
-        <button type="button" className="add-photo" onClick={() => file.current?.click()} disabled={busy === 'upload'}>{busy === 'upload' ? 'Uploading…' : '+ Add photo'}</button>
+    <div className="fp-tab">
+      <p className="fine">The first photo is the main one on the website. {images.length === 0 && 'No photos yet: the site shows a sample photo.'}</p>
+      <div className="photo-grid">
+        {images.map((im, i) => (
+          <figure key={im.url} className={i === 0 ? 'main' : ''}>
+            <img src={im.url.startsWith('/uploads/') ? im.url : fabricPhoto({ ...f, images: [] })} alt="" />
+            {i === 0 && <span className="main-tag">Main</span>}
+            <figcaption>
+              {i > 0 && <button type="button" onClick={() => void order([im, ...images.filter((_, j) => j !== i)])} aria-label="Make main photo">★</button>}
+              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move left">←</button>
+              <button type="button" disabled={i === images.length - 1} onClick={() => move(i, 1)} aria-label="Move right">→</button>
+              <button type="button" onClick={() => void remove(im.url)} aria-label="Delete photo" className="del">×</button>
+            </figcaption>
+          </figure>
+        ))}
+        <button type="button" className="add-photo" onClick={() => file.current?.click()} disabled={busy}>{busy ? 'Uploading…' : '+ Add photos'}</button>
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => upload(e.target.files)} />
       </div>
-      <div className="fp-fields">
-        <label>{isBlind ? 'Price / sq ft' : 'Price / m'}<input inputMode="numeric" value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value.replace(/\D/g, '')) })} /></label>
-        {!isBlind && <label>Stock (m)<input inputMode="decimal" value={form.stockMetres} onChange={(e) => setForm({ ...form, stockMetres: Number(e.target.value.replace(/[^\d.]/g, '')) })} /></label>}
-        {!isBlind && <label>Warn below (m)<input inputMode="numeric" value={form.lowStockAt} onChange={(e) => setForm({ ...form, lowStockAt: Number(e.target.value.replace(/\D/g, '')) })} /></label>}
-        <label>Made of<input value={form.composition} onChange={(e) => setForm({ ...form, composition: e.target.value })} /></label>
-        <label>Care<input value={form.care} onChange={(e) => setForm({ ...form, care: e.target.value })} /></label>
-        <label className="toggle"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />Show on website</label>
-      </div>
-      <button type="button" className="btn primary" disabled={busy === 'save'} onClick={() => save({ [isBlind ? 'pricePerSqFt' : 'pricePerMetre']: form.price, ...(isBlind ? {} : { stockMetres: form.stockMetres, lowStockAt: form.lowStockAt }), isActive: form.isActive, composition: form.composition || undefined, care: form.care || undefined })}>Save changes</button>
+      <p className="fine">JPG, PNG or WebP, up to 5 MB each.</p>
+    </div>
+  );
+}
+
+function TextTab({ f, onSaved, flash }: TabProps) {
+  const [desc, setDesc] = useState({ en: f.description?.en ?? '', gu: f.description?.gu ?? '', hi: f.description?.hi ?? '' });
+  const [lang, setLang] = useState<'en' | 'gu' | 'hi'>('en');
+  const [tone, setTone] = useState('warm');
+  const [busy, setBusy] = useState(false);
+  async function write() {
+    setBusy(true);
+    try { const r = await post<{ description: typeof desc; ai: boolean }>(`/admin/fabrics/${f._id}/ai-description`, { languages: ['en', 'gu', 'hi'], tone, maxWords: 45 }); setDesc({ ...desc, ...r.description }); flash(r.ai ? 'Draft written by AI. Check it, then save.' : 'Template text. Edit it, then save.'); }
+    catch (e) { flash(errText(e)); } finally { setBusy(false); }
+  }
+  async function save() {
+    try { await api(`/admin/fabrics/${f._id}`, { method: 'PATCH', body: JSON.stringify({ description: desc }) }); onSaved(); flash('Description saved'); } catch (e) { flash(errText(e)); }
+  }
+  return (
+    <div className="fp-tab">
       <section className="ai-card">
         <div className="ai-head"><Spark size={16} /><b>Description</b>
           <span className="reply-opts"><div className="seg seg-sm" role="radiogroup" aria-label="Tone">{['warm', 'short', 'premium'].map((t) => <button key={t} type="button" role="radio" aria-checked={tone === t} onClick={() => setTone(t)}>{t}</button>)}</div></span></div>
         <div className="seg seg-sm" role="radiogroup" aria-label="Language">{(['en', 'gu', 'hi'] as const).map((l) => <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setLang(l)}>{{ en: 'English', gu: 'ગુજરાતી', hi: 'हिन्दी' }[l]}</button>)}</div>
-        <textarea className={`reply-text ${lang}`} lang={lang} rows={4} value={desc[lang]} onChange={(e) => setDesc({ ...desc, [lang]: e.target.value })} placeholder="Write it, or let the AI draft it from the photo." />
-        <div className="row gap-10"><button type="button" className="btn grey" onClick={write} disabled={busy === 'ai'}>{busy === 'ai' ? 'Writing…' : 'Write with AI'}</button><button type="button" className="btn primary" onClick={() => save({ description: desc }, 'Description saved')}>Save description</button></div>
+        <textarea className={`reply-text ${lang}`} lang={lang} rows={5} value={desc[lang]} onChange={(e) => setDesc({ ...desc, [lang]: e.target.value })} placeholder="Write it, or let the AI draft it from the photo." />
+        <div className="row gap-10"><button type="button" className="btn grey" onClick={write} disabled={busy}>{busy ? 'Writing…' : 'Write with AI'}</button><button type="button" className="btn primary" onClick={save}>Save description</button></div>
       </section>
-      {msg && <p className="saved" role="status">{msg}</p>}
-    </aside>
+    </div>
   );
 }
 

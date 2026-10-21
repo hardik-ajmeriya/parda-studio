@@ -5,6 +5,7 @@ import { validateBody } from '../../middleware/validate.js';
 import { ok } from '../../lib/http.js';
 import { Setting, getPricing } from '../../models/Setting.js';
 import { priceWindow } from '../../lib/pricing.js';
+import { getShopSettings } from '../../models/ShopSettings.js';
 
 const money = z.number().min(0).max(100000);
 const pricingSchema = z.object({
@@ -36,4 +37,11 @@ settingsRouter.put('/pricing', requireRole('owner'), validateBody(pricingSchema)
   const rules = req.body as z.infer<typeof pricingSchema>;
   await Setting.updateOne({ key: 'pricing' }, { $set: { value: rules } }, { upsert: true });
   return ok(res, { rules, example: { window: '180 × 210 cm, ₹450/m fabric, pinch pleat, dim-out, track', total: example(rules).total } });
+});
+
+const shopSchema = z.object({ hideOutOfStock: z.boolean(), blockOutOfStockQuotes: z.boolean() });
+settingsRouter.get('/shop', async (_req, res) => ok(res, await getShopSettings()));
+settingsRouter.put('/shop', requireRole('owner'), validateBody(shopSchema), async (req, res) => {
+  await Setting.updateOne({ key: 'shop' }, { $set: { value: req.body } }, { upsert: true });
+  return ok(res, req.body);
 });

@@ -6,6 +6,7 @@ import { User } from '../models/User.js';
 import { Fabric } from '../models/Fabric.js';
 import { Setting } from '../models/Setting.js';
 import { DEFAULT_PRICING } from '../lib/pricing.js';
+import { StockMove } from '../models/StockMove.js';
 
 // Sample catalogue (made-up prices and stock). Upserted by slug, so re-running is safe.
 const F = (name: string, category: string, quality: string, type: string, lightControl: string, price: number, colours: [string, string][], extra: Record<string, unknown> = {}) => ({
@@ -55,7 +56,12 @@ async function main() {
     await User.create({ name: 'Sample Fitter', phone: '+919800000098', passwordHash: await bcrypt.hash(password, 12), role: 'fitter' });
     console.log('Created sample fitter +919800000098');
   }
-  for (const f of FABRICS) await Fabric.updateOne({ slug: f.slug }, { $set: f }, { upsert: true });
+  for (const f of FABRICS) {
+    // Stock is only set the first time; after that the shop's own numbers win.
+    const { stockMetres, ...rest } = f;
+    const r = await Fabric.findOneAndUpdate({ slug: f.slug }, { $set: rest, $setOnInsert: { stockMetres } }, { upsert: true, new: true });
+    if (!(await StockMove.exists({ fabricId: r._id }))) await StockMove.create({ fabricId: r._id, change: r.stockMetres ?? 0, balanceAfter: r.stockMetres ?? 0, reason: 'opening', note: 'Seed' });
+  }
   console.log(`Fabrics: ${FABRICS.length} sample fabrics ready`);
   if (!(await Setting.exists({ key: 'pricing' }))) {
     await Setting.create({ key: 'pricing', value: DEFAULT_PRICING });

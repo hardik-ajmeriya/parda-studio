@@ -14,6 +14,7 @@ interface QWindow { _id: string; room: string; product: string; style: string; l
 interface Quote { _id: string; number: string; publicToken: string; status: string; customer: { name: string; phone: string; area?: string; language?: string };
   windows: QWindow[]; subtotal: number; discount?: { type: 'flat' | 'percent'; value: number }; discountAmount?: number; gstPercent?: number; gst?: number; total: number;
   advancePercent?: number; validUntil: string; createdAt: string; notes?: string; leadId?: string }
+interface FabricOpt { _id: string; name: string; category: string; quality?: string; stockMetres?: number; pricePerMetre?: number; isActive: boolean }
 interface Row { _id: string; number: string; customer: { name: string }; status: string; total: number; windowsCount: number; createdAt: string }
 
 const ST: Record<string, string> = { submitted: 'blue', draft: 'orange', sent: 'purple', accepted: 'green', expired: 'grey' };
@@ -63,6 +64,8 @@ function QuotePane({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [terms, setTerms] = useState({ type: 'flat' as 'flat' | 'percent', value: 0, advancePercent: 50, validDays: 15, notes: '' });
   const [message, setMessage] = useState('');
   const [ordering, setOrdering] = useState(false);
+  const [fabrics, setFabrics] = useState<FabricOpt[]>([]);
+  useEffect(() => { api<{ items: FabricOpt[] }>('/admin/fabrics?show=active').then((r) => setFabrics(r.items)).catch(() => {}); }, []);
 
   const load = useCallback(() => api<Quote>(`/admin/quotes/${id}`).then((x) => {
     setQ(x);
@@ -72,8 +75,8 @@ function QuotePane({ id, onChanged }: { id: string; onChanged: () => void }) {
   useEffect(() => { void load(); }, [load]);
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(null), 2200); };
 
-  async function saveWindow(w: QWindow, widthCm: number, heightCm: number) {
-    try { await api(`/admin/quotes/${id}/windows/${w._id}`, { method: 'PATCH', body: JSON.stringify({ measured: { widthCm, heightCm } }) }); await load(); onChanged(); flash('Measured size saved, price updated'); setChecks(null); }
+  async function saveWindow(w: QWindow, patch: Record<string, unknown>, done = 'Measured size saved, price updated') {
+    try { await api(`/admin/quotes/${id}/windows/${w._id}`, { method: 'PATCH', body: JSON.stringify(patch) }); await load(); onChanged(); flash(done); setChecks(null); }
     catch (e) { setErr(errText(e)); }
   }
   async function saveTerms() {
@@ -105,7 +108,7 @@ function QuotePane({ id, onChanged }: { id: string; onChanged: () => void }) {
       </header>
       <div className="q-grid">
         <div className="q-windows">
-          {q.windows.map((w, i) => <WindowBlock key={w._id} w={w} n={i + 1} onSave={saveWindow} />)}
+          {q.windows.map((w, i) => <WindowBlock key={w._id} w={w} n={i + 1} fabrics={fabrics} onSave={saveWindow} />)}
         </div>
         <aside className="q-side">
           <section className="side-card">
@@ -143,7 +146,9 @@ function QuotePane({ id, onChanged }: { id: string; onChanged: () => void }) {
   );
 }
 
-function WindowBlock({ w, n, onSave }: { w: QWindow; n: number; onSave: (w: QWindow, wd: number, ht: number) => void }) {
+function WindowBlock({ w, n, fabrics, onSave }: { w: QWindow; n: number; fabrics: FabricOpt[]; onSave: (w: QWindow, patch: Record<string, unknown>, done?: string) => void }) {
+  const current = fabrics.find((f) => f._id === w.fabricId?._id);
+  const options = current ? fabrics.filter((f) => f.category === current.category) : [];
   const [wd, setWd] = useState(String(w.measured?.widthCm ?? w.widthCm));
   const [ht, setHt] = useState(String(w.measured?.heightCm ?? w.heightCm));
   const changed = Number(wd) !== (w.measured?.widthCm ?? w.widthCm) || Number(ht) !== (w.measured?.heightCm ?? w.heightCm);
@@ -153,11 +158,18 @@ function WindowBlock({ w, n, onSave }: { w: QWindow; n: number; onSave: (w: QWin
         {w.fabricId && <img src={fabricPhoto(w.fabricId as never)} alt="" />}
         <div><h2>Window {n} · {w.room}</h2><span className="muted">{w.fabricId?.name}{w.sheerFabricId ? ` + ${w.sheerFabricId.name}` : ''} · {w.style.replace('_', ' ')} · {w.lining} lining</span></div>
       </div>
+      {options.length > 1 && (
+        <label className="change-fabric">Fabric
+          <select value={w.fabricId?._id} onChange={(e) => { const f = options.find((x) => x._id === e.target.value); if (f) onSave(w, { fabricId: f._id }, `Fabric changed to ${f.name}, price updated`); }}>
+            {options.map((f) => <option key={f._id} value={f._id}>{f.name}{f.quality ? ` · ${f.quality}` : ''}{f.category !== 'blind' ? ` · ${(f.stockMetres ?? 0) <= 0 ? 'out of stock' : `${f.stockMetres} m`}` : ''}</option>)}
+          </select>
+        </label>
+      )}
       <div className="measure">
         <span className="muted">Customer said {w.widthCm} × {w.heightCm} cm</span>
         <label>Measured width<input inputMode="numeric" value={wd} onChange={(e) => setWd(e.target.value.replace(/\D/g, ''))} /></label>
         <label>Measured height<input inputMode="numeric" value={ht} onChange={(e) => setHt(e.target.value.replace(/\D/g, ''))} /></label>
-        <button type="button" className="btn primary small" disabled={!changed && !!w.measured?.widthCm} onClick={() => onSave(w, Number(wd), Number(ht))}>{w.measured?.widthCm && !changed ? 'Measured ✓' : 'Save size'}</button>
+        <button type="button" className="btn primary small" disabled={!changed && !!w.measured?.widthCm} onClick={() => onSave(w, { measured: { widthCm: Number(wd), heightCm: Number(ht) } })}>{w.measured?.widthCm && !changed ? 'Measured ✓' : 'Save size'}</button>
       </div>
       <table><tbody>
         {w.lines.map((l) => <tr key={l.item}><td>{l.item}</td><td className="muted">{l.qty} {l.unit} × {rupees(l.rate)}</td><td>{rupees(l.amount)}</td></tr>)}
@@ -171,8 +183,20 @@ function CreateOrder({ quote, onClose, onDone }: { quote: Quote; onClose: () => 
   const [f, setF] = useState({ amount: Math.round((quote.total * (quote.advancePercent ?? 50)) / 100), method: 'upi', reference: '', dueDate: ist(7) });
   const [err, setErr] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ _id: string; warnings?: string[] } | null>(null);
+  if (created) return (
+    <Sheet title="Order created" onClose={() => onDone(created._id)}>
+      <p>Fabric for this order has been taken out of stock.</p>
+      <div className="warn-box">{created.warnings?.map((t, i) => <p key={i}>{t}</p>)}</div>
+      <button type="button" className="pill pill-lg wide" onClick={() => onDone(created._id)}>Open the order</button>
+    </Sheet>
+  );
   async function submit() {
-    try { const o = await post<{ _id: string }>('/admin/orders', { quoteId: quote._id, advance: { amount: Number(f.amount), method: f.method, reference: f.reference || undefined }, dueDate: f.dueDate }); onDone(o._id); }
+    try {
+      const o = await post<{ _id: string; warnings?: string[] }>('/admin/orders', { quoteId: quote._id, advance: { amount: Number(f.amount), method: f.method, reference: f.reference || undefined }, dueDate: f.dueDate });
+      if (o.warnings?.length) { setCreated(o); return; }
+      onDone(o._id);
+    }
     catch (e) { setErr(fieldErrors(e)); setMsg(errText(e)); }
   }
   return (

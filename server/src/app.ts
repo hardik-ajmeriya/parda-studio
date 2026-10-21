@@ -19,6 +19,7 @@ import { teamRouter } from './modules/team/team.routes.js';
 import { ordersRouter } from './modules/orders/orders.routes.js';
 import { statsRouter } from './modules/stats/stats.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
+import { usersRouter } from './modules/users/users.routes.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
 export function createApp() {
@@ -47,6 +48,7 @@ export function createApp() {
   app.use('/api/admin/team', teamRouter);
   app.use('/api/admin/orders', ordersRouter);
   app.use('/api/admin/settings', settingsRouter);
+  app.use('/api/admin/users', usersRouter);
   app.use('/api/admin', statsRouter);
 
   app.use(notFound);

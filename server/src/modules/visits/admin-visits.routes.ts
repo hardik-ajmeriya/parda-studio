@@ -10,6 +10,7 @@ import { Visit } from '../../models/Visit.js';
 import { Quote } from '../../models/Quote.js';
 import { Lead } from '../../models/Lead.js';
 import { User } from '../../models/User.js';
+import { Order } from '../../models/Order.js';
 import { phone } from '../quotes/quotes.schemas.js';
 import { planRoute, slotOf } from './route-plan.js';
 
@@ -50,13 +51,26 @@ const routeSchema = z.object({ date: ymd, assignedTo: objectId.optional(), start
 
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
+const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+/** Same person, same day, overlapping times → a warning (the shop decides). */
+async function clashes(v: { _id?: unknown; date: string; startTime?: string | null; durationMin?: number | null; assignedTo?: unknown }) {
+  if (!v.assignedTo || !v.startTime) return [];
+  const others = await Visit.find({ _id: { $ne: v._id as never }, date: v.date, assignedTo: v.assignedTo as never, status: { $in: ['requested', 'booked'] }, startTime: { $exists: true } })
+    .select('startTime durationMin customer.name').lean();
+  const a = mins(v.startTime), b = a + (v.durationMin ?? 60);
+  return others.filter((o) => { const s = mins(o.startTime!), e = s + (o.durationMin ?? 60); return s < b && a < e; })
+    .map((o) => `Same person is at ${o.customer?.name ?? "another visit"} at ${o.startTime}.`);
+}
+
 async function checkFitter(id?: string | null) {
   if (!id) return;
   if (!(await User.exists({ _id: id, isActive: true }))) throw new AppError(400, 'VALIDATION_ERROR', 'Team member not found', { assignedTo: 'Pick someone from the team' });
 }
 
 export const adminVisitsRouter = Router();
-adminVisitsRouter.use(requireAuth, requireRole('owner', 'staff'));
+// Fitters see and update only their own visits; owners and staff see everything.
+adminVisitsRouter.use(requireAuth, requireRole('owner', 'staff', 'fitter'));
+const isFitter = (req: { auth?: { role: string } }) => req.auth?.role === 'fitter';
 
 adminVisitsRouter.get('/', async (req, res) => {
   const parsed = listQuery.safeParse(Object.fromEntries(Object.entries(req.query).filter(([, v]) => v !== '')));
@@ -66,9 +80,10 @@ adminVisitsRouter.get('/', async (req, res) => {
   if (to < from || addDays(from, 42) < to) throw new AppError(400, 'VALIDATION_ERROR', 'Pick up to 6 weeks', { to: 'Must be after "from" and within 6 weeks' });
   const filter: Record<string, unknown> = { date: { $gte: from, $lte: to } };
   if (parsed.data.assignedTo) filter.assignedTo = new Types.ObjectId(parsed.data.assignedTo);
+  if (isFitter(req)) filter.assignedTo = new Types.ObjectId(req.auth!.sub);
   if (parsed.data.type) filter.type = parsed.data.type;
   filter.status = parsed.data.status ?? { $ne: 'cancelled' };
-  const items = await Visit.find(filter).sort({ date: 1, startTime: 1, createdAt: 1 }).populate('assignedTo', 'name role').lean();
+  const items = await Visit.find(filter).sort({ date: 1, startTime: 1, createdAt: 1 }).populate('assignedTo', 'name role').populate('quoteId', 'number publicToken').populate('orderId', 'number').lean();
   const days: Record<string, number> = {};
   for (let d = from; d <= to; d = addDays(d, 1)) days[d] = 0;
   for (const v of items) days[v.date] = (days[v.date] ?? 0) + 1;
@@ -76,9 +91,18 @@ adminVisitsRouter.get('/', async (req, res) => {
   return ok(res, { from, to, items: items.map((v) => ({ ...v, slot: slotOf(v as never) })), days, needTime });
 });
 
-adminVisitsRouter.post('/', validateBody(createSchema), async (req, res) => {
+adminVisitsRouter.post('/', requireRole('owner', 'staff'), validateBody(createSchema), async (req, res) => {
   const b = req.body as z.infer<typeof createSchema>;
   let customer = b.customer, addr = b.address, leadId = b.leadId ? new Types.ObjectId(b.leadId) : undefined;
+  if (b.orderId) {
+    const o = await Order.findById(b.orderId).select('customer leadId quoteId').lean();
+    if (!o) throw new AppError(400, 'VALIDATION_ERROR', 'Order not found', { orderId: 'Order not found' });
+    const c = o.customer!;
+    customer ??= { name: c.name, phone: c.phone };
+    addr ??= c.area ? { area: c.area, city: c.city ?? 'Rajkot' } : undefined;
+    leadId ??= o.leadId ?? undefined;
+    b.quoteId ??= o.quoteId ? String(o.quoteId) : undefined;
+  }
   if (b.quoteId) {
     const q = await Quote.findById(b.quoteId).select('customer leadId').lean();
     if (!q) throw new AppError(400, 'VALIDATION_ERROR', 'Quote not found', { quoteId: 'Quote not found' });
@@ -91,13 +115,14 @@ adminVisitsRouter.post('/', validateBody(createSchema), async (req, res) => {
   await checkFitter(b.assignedTo);
   const visit = await Visit.create({ ...b, customer, address: addr, leadId, status: 'booked' });
   if (leadId && b.type === 'measure') await Lead.updateOne({ _id: leadId, status: { $in: ['new', 'called'] } }, { status: 'visit_booked' });
-  return ok(res, visit, 201);
+  return ok(res, { ...visit.toObject(), warnings: await clashes(visit) }, 201);
 });
 
 adminVisitsRouter.post('/route-plan', validateBody(routeSchema), async (req, res) => {
   const b = req.body as z.infer<typeof routeSchema>;
   const filter: Record<string, unknown> = { date: b.date, status: { $in: ['requested', 'booked'] } };
   if (b.assignedTo) filter.assignedTo = new Types.ObjectId(b.assignedTo);
+  if (isFitter(req)) filter.assignedTo = new Types.ObjectId(req.auth!.sub);
   const visits = await Visit.find(filter).select('type slot startTime customer address quoteId assignedTo status').lean();
   const plan = planRoute(visits as never[]);
 
@@ -122,11 +147,19 @@ adminVisitsRouter.post('/route-plan', validateBody(routeSchema), async (req, res
 
 adminVisitsRouter.patch('/:id', validateBody(updateSchema), async (req, res) => {
   const b = req.body as z.infer<typeof updateSchema>;
+  if (isFitter(req)) {
+    const mine = await Visit.exists({ _id: toId(req.params.id, 'Visit'), assignedTo: req.auth!.sub });
+    if (!mine) throw new AppError(404, 'NOT_FOUND', 'Visit not found');
+    if (Object.keys(b).some((k) => !['status', 'notes', 'samplesShown'].includes(k)) || (b.status && b.status !== 'done')) {
+      throw new AppError(403, 'FORBIDDEN', 'Fitters can mark a visit done and add notes');
+    }
+  }
   await checkFitter(b.assignedTo);
   const set: Record<string, unknown> = { ...b };
   // Giving a requested visit a time confirms it.
   if (b.startTime && !b.status) set.status = 'booked';
   const visit = await Visit.findByIdAndUpdate(toId(req.params.id, 'Visit'), { $set: set }, { new: true, runValidators: true }).populate('assignedTo', 'name role').lean();
   if (!visit) throw new AppError(404, 'NOT_FOUND', 'Visit not found');
-  return ok(res, visit);
+  const who = visit.assignedTo as unknown as { _id?: unknown } | null;
+  return ok(res, { ...visit, warnings: await clashes({ ...visit, assignedTo: who?._id ?? null }) });
 });

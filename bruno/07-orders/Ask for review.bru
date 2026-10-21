@@ -1,0 +1,26 @@
+meta {
+  name: Ask for review
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/admin/orders/{{orderId}}/review-asked
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Ask for review", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.reviewAskedAt).to.be.a("string");
+  });
+}

@@ -12,6 +12,8 @@ import { parseCsv } from '../../lib/csv.js';
 import { Fabric } from '../../models/Fabric.js';
 import { aiEnabled, askClaude, parseJsonReply, type ImageBlock } from '../ai/claude.js';
 import { templateDescription } from './fabric-text.js';
+import { StockMove } from '../../models/StockMove.js';
+import { moveStock, setStock } from '../stock/stock.service.js';
 
 export const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
 const FABRIC_DIR = path.join(UPLOAD_ROOT, 'fabrics');
@@ -89,7 +91,9 @@ adminFabricsRouter.get('/', async (req, res) => {
 });
 
 adminFabricsRouter.post('/', validateBody(createSchema), async (req, res) => {
-  const fabric = await Fabric.create({ ...req.body, slug: await uniqueSlug(req.body.name) });
+  const { stockMetres, ...rest } = req.body;
+  const fabric = await Fabric.create({ ...rest, stockMetres: 0, slug: await uniqueSlug(req.body.name) });
+  if (stockMetres) { await moveStock(fabric._id, stockMetres, 'opening', { by: req.auth!.sub, note: 'Opening stock' }); fabric.stockMetres = stockMetres; }
   return ok(res, fabric, 201);
 });
 
@@ -114,9 +118,12 @@ adminFabricsRouter.post('/import', csvUpload.single('file'), async (req, res) =>
     if (mode === 'update_all' && r.quality && ['economy', 'standard', 'premium'].includes(r.quality)) set.quality = r.quality;
     if (!Object.keys(set).length) continue;
     const match = r.slug ? { slug: r.slug.toLowerCase() } : { name: new RegExp(`^${escape(r.name)}$`, 'i') };
-    const result = await Fabric.updateOne(match, { $set: set });
-    if (result.matchedCount) updated++;
-    else notFound.push(r.slug || r.name);
+    const fab = await Fabric.findOne(match).select('_id').lean();
+    if (!fab) { notFound.push(r.slug || r.name); continue; }
+    const { stockMetres, ...prices } = set as { stockMetres?: number };
+    if (Object.keys(prices).length) await Fabric.updateOne({ _id: fab._id }, { $set: prices });
+    if (stockMetres !== undefined) await setStock(fab._id, stockMetres, 'import', { by: req.auth!.sub, note: req.file.originalname });
+    updated++;
   }
   return ok(res, { rows: rows.length, updated, notFound, errors });
 });
@@ -128,11 +135,61 @@ adminFabricsRouter.get('/:id', async (req, res) => {
 });
 
 adminFabricsRouter.patch('/:id', validateBody(updateSchema), async (req, res) => {
+  const id = toId(req.params.id, 'Fabric');
   const set: Record<string, unknown> = { ...req.body };
+  // Stock changes always go through the stock log.
+  if (typeof set.stockMetres === 'number') { await setStock(id, set.stockMetres, 'adjust', { by: req.auth!.sub, note: 'Edited in fabric form' }); delete set.stockMetres; }
   if (set.description) { for (const [k, v] of Object.entries(set.description as object)) set[`description.${k}`] = v; delete set.description; }
-  const f = await Fabric.findByIdAndUpdate(toId(req.params.id, 'Fabric'), { $set: set }, { new: true, runValidators: true }).lean();
+  const f = Object.keys(set).length ? await Fabric.findByIdAndUpdate(id, { $set: set }, { new: true, runValidators: true }).lean() : await Fabric.findById(id).lean();
   if (!f) throw new AppError(404, 'NOT_FOUND', 'Fabric not found');
   return ok(res, f);
+});
+
+const stockSchema = z.object({
+  mode: z.enum(['received', 'set']),
+  metres: z.number().min(0, 'Enter metres').max(100000),
+  note: z.string().trim().max(200).optional(),
+});
+// "+ Received 50 m" or a stock-take "There are 37 m".
+adminFabricsRouter.post('/:id/stock', validateBody(stockSchema), async (req, res) => {
+  const id = toId(req.params.id, 'Fabric');
+  const b = req.body as z.infer<typeof stockSchema>;
+  if (!(await Fabric.exists({ _id: id }))) throw new AppError(404, 'NOT_FOUND', 'Fabric not found');
+  const move = b.mode === 'received'
+    ? await moveStock(id, b.metres, 'restock', { by: req.auth!.sub, note: b.note })
+    : await setStock(id, b.metres, 'adjust', { by: req.auth!.sub, note: b.note ?? 'Stock count' });
+  const f = await Fabric.findById(id).select('stockMetres').lean();
+  return ok(res, { stockMetres: f?.stockMetres ?? 0, move }, 201);
+});
+
+adminFabricsRouter.get('/:id/stock', async (req, res) => {
+  const moves = await StockMove.find({ fabricId: toId(req.params.id, 'Fabric') }).sort({ createdAt: -1 }).limit(100)
+    .populate('by', 'name').populate('orderId', 'number').lean();
+  return ok(res, { items: moves });
+});
+
+// Remove one photo (and its file if it was uploaded here).
+adminFabricsRouter.delete('/:id/images', validateBody(z.object({ url: z.string().min(1).max(300) })), async (req, res) => {
+  const url = req.body.url as string;
+  const f = await Fabric.findByIdAndUpdate(toId(req.params.id, 'Fabric'), { $pull: { images: { url } } }, { new: true }).lean();
+  if (!f) throw new AppError(404, 'NOT_FOUND', 'Fabric not found');
+  if (url.startsWith('/uploads/fabrics/')) {
+    const file = path.join(UPLOAD_ROOT, url.replace('/uploads/', ''));
+    if (file.startsWith(FABRIC_DIR) && !(await Fabric.exists({ 'images.url': url }))) fs.rmSync(file, { force: true });
+  }
+  return ok(res, { images: f.images });
+});
+
+// New photo order; the first photo is the main one on the website.
+adminFabricsRouter.put('/:id/images', validateBody(z.object({ urls: z.array(z.string().max(300)).max(30) })), async (req, res) => {
+  const f = await Fabric.findById(toId(req.params.id, 'Fabric'));
+  if (!f) throw new AppError(404, 'NOT_FOUND', 'Fabric not found');
+  const urls = req.body.urls as string[];
+  const current = f.images ?? [];
+  if (urls.length !== current.length || !urls.every((u) => current.some((i) => i.url === u))) throw new AppError(400, 'VALIDATION_ERROR', 'Send every photo once, in the new order');
+  f.set('images', urls.map((u) => current.find((i) => i.url === u)!));
+  await f.save();
+  return ok(res, { images: f.images });
 });
 
 adminFabricsRouter.post('/:id/images', imageUpload.array('images', 6), async (req, res) => {

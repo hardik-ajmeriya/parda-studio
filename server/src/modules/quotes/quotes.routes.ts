@@ -9,6 +9,7 @@ import { Lead } from '../../models/Lead.js';
 import { nextNumber } from '../../models/Counter.js';
 import { createQuoteSchema, estimateSchema } from './quotes.schemas.js';
 import { streamQuotePdf } from './quote-pdf.js';
+import { getShopSettings } from '../../models/ShopSettings.js';
 import { priceWindows } from './quotes.service.js';
 import { loadLeadDetail, makeSummary } from '../leads/leads.service.js';
 
@@ -29,7 +30,7 @@ quotesRouter.post('/estimate', validateBody(estimateSchema), async (req, res) =>
 
 quotesRouter.post('/', createLimiter, validateBody(createQuoteSchema), async (req, res) => {
   const { customer, windows, source, wantsVisit } = req.body;
-  const priced = await priceWindows(windows);
+  const priced = await priceWindows(windows, null, { needStock: (await getShopSettings()).blockOutOfStockQuotes });
   const lead = await Lead.create({
     customer, source, status: 'new',
     need: `${windows.length} window${windows.length > 1 ? 's' : ''} · ${[...new Set(windows.map((w: { product: string }) => w.product.replace('_', ' + ')))].join(', ')}`,

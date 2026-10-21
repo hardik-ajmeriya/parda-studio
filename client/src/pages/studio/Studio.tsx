@@ -157,8 +157,8 @@ export function Studio() {
               {!cat.ready ? <p className="muted">Loading fabrics…</p> : cat.error ? <p className="err">Fabrics could not load. Is the server running?</p> : (
                 <div className="opt-grid-3">
                   {shown.map((f) => (
-                    <button key={f._id} type="button" className="opt-card fab" aria-pressed={win.fabricId === f._id} onClick={() => update({ fabricId: f._id })}>
-                      <img src={fabricPhoto(f)} alt="" loading="lazy" /><span><b>{f.name}</b><span>{price(f)}</span></span>
+                    <button key={f._id} type="button" className="opt-card fab" aria-pressed={win.fabricId === f._id} disabled={f.inStock === false} onClick={() => update({ fabricId: f._id })}>
+                      <img src={fabricPhoto(f)} alt="" loading="lazy" /><span><b>{f.name}</b><span>{f.inStock === false ? 'Out of stock' : price(f)}</span></span>
                     </button>
                   ))}
                 </div>
@@ -167,8 +167,8 @@ export function Studio() {
                 <h3>Sheer layer</h3>
                 <div className="sheer-row">
                   {cat.sheer.map((f) => (
-                    <button key={f._id} type="button" className="sheer-pill" aria-pressed={win.sheerFabricId === f._id} onClick={() => update({ sheerFabricId: f._id })}>
-                      <img src={fabricPhoto(f)} alt="" />{f.name}<span>{price(f)}</span>
+                    <button key={f._id} type="button" className="sheer-pill" aria-pressed={win.sheerFabricId === f._id} disabled={f.inStock === false} onClick={() => update({ sheerFabricId: f._id })}>
+                      <img src={fabricPhoto(f)} alt="" />{f.name}<span>{f.inStock === false ? 'Out of stock' : price(f)}</span>
                     </button>
                   ))}
                 </div>

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { SITE } from '../../../config/site';
 import { api, post } from '../../../lib/api';
 import { rupees } from '../../../lib/format';
 import { Spark } from '../../../components/Icons';
-import { AdminTop, Sheet, dateShort, errText, ist } from '../shared';
+import { AdminTop, Sheet, dateShort, errText, ist, waNumber } from '../shared';
 import '../../../styles/studio.css';
 
 const STAGES = [['advance_paid', 'Advance paid', 'blue'], ['stitching', 'Stitching', 'purple'], ['ready_to_fit', 'Ready to fit', 'orange'], ['fitted', 'Fitted', 'green']] as const;
@@ -12,7 +13,7 @@ const LABEL: Record<string, string> = { advance_paid: 'Advance paid', stitching:
 interface Card { _id: string; number: string; customer: { name: string }; windowsCount: number; stage: string; dueDate?: string; total: number; paid: number; balance: number; late: boolean; dueSoon: boolean }
 interface Board { columns: Record<string, Card[]>; quoteSent: { _id: string; number: string; customer: { name: string }; total: number; windowsCount: number; sentAt?: string }[] }
 interface Stats { orders: number; sales: number; quoteToOrder: number; avgDaysToFit: number | null; change: { orders: number; quoteToOrder: number }; topFabrics: { name: string; share: number }[] }
-interface Order extends Card { payments: { amount: number; method: string; reference?: string; at: string }[]; timeline: { stage: string; note?: string; at: string; by?: { name: string } }[] }
+interface Order extends Omit<Card, 'customer'> { customer: { name: string; phone: string; address?: { area?: string } }; quoteId?: { _id: string; number: string; publicToken: string }; reviewAskedAt?: string; payments: { amount: number; method: string; reference?: string; at: string }[]; timeline: { stage: string; note?: string; at: string; by?: { name: string } }[] }
 
 export function Orders() {
   const [sp, setSp] = useSearchParams();
@@ -91,24 +92,63 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
   const [o, setO] = useState<Order | null>(null);
   const [pay, setPay] = useState({ amount: 0, method: 'cash', reference: '' });
   const [note, setNote] = useState('');
+  const [due, setDue] = useState('');
+  const [fit, setFit] = useState<{ date: string; startTime: string; assignedTo: string } | null>(null);
+  const [team, setTeam] = useState<{ _id: string; name: string; role: string }[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
-  const load = useCallback(() => api<Order>(`/admin/orders/${id}`).then((x) => { setO(x); setPay((p) => ({ ...p, amount: x.balance })); }).catch((e) => setMsg(errText(e))), [id]);
+  const [info, setInfo] = useState<string[]>([]);
+  const load = useCallback(() => api<Order>(`/admin/orders/${id}`).then((x) => { setO(x); setDue(x.dueDate ?? ''); setPay((p) => ({ ...p, amount: x.balance })); }).catch((e) => setMsg(errText(e))), [id]);
   useEffect(() => { void load(); }, [load]);
-  async function move(stage: string) {
-    try { await api(`/admin/orders/${id}/stage`, { method: 'PATCH', body: JSON.stringify({ stage, note: note || undefined }) }); setNote(''); await load(); onChanged(); setMsg(null); } catch (e) { setMsg(errText(e)); }
+  useEffect(() => { api<{ items: typeof team }>('/admin/team').then((r) => setTeam(r.items)).catch(() => {}); }, []);
+  async function run(fn: () => Promise<unknown>, done?: string) {
+    try { await fn(); await load(); onChanged(); setMsg(null); if (done) setInfo([done]); } catch (e) { setMsg(errText(e)); }
   }
-  async function addPay() {
-    try { await post(`/admin/orders/${id}/payments`, { amount: Number(pay.amount), method: pay.method, reference: pay.reference || undefined }); await load(); onChanged(); setMsg(null); } catch (e) { setMsg(errText(e)); }
+  const move = (stage: string) => {
+    if (stage === 'cancelled' && !confirm('Cancel this order? Fabric taken for it goes back into stock.')) return;
+    return run(() => api(`/admin/orders/${id}/stage`, { method: 'PATCH', body: JSON.stringify({ stage, note: note || undefined }) }).then(() => setNote('')));
+  };
+  const addPay = () => run(() => post(`/admin/orders/${id}/payments`, { amount: Number(pay.amount), method: pay.method, reference: pay.reference || undefined }), 'Payment added.');
+  const saveDue = () => run(() => api(`/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify({ dueDate: due }) }), 'Due date saved.');
+  async function bookFitting() {
+    if (!fit) return;
+    try {
+      const r = await post<{ warnings?: string[] }>('/admin/visits', { type: 'fitting', orderId: id, date: fit.date, startTime: fit.startTime, durationMin: 90, assignedTo: fit.assignedTo || undefined });
+      setFit(null); setMsg(null); setInfo(['Fitting booked. It is on the Visits calendar.', ...(r.warnings ?? [])]);
+    } catch (e) { setMsg(errText(e)); }
   }
+  const active = o && !['closed', 'cancelled'].includes(o.stage);
+  const reviewText = o ? `Hi ${o.customer.name.split(' ')[0]}, thank you for choosing ${SITE.name}! We hope you love your new curtains. Could you spare a minute to leave us a review?${SITE.reviewUrl ? ` ${SITE.reviewUrl}` : ''}` : '';
   return (
     <Sheet title={o ? `${o.number} · ${o.customer.name}` : 'Order'} onClose={onClose} wide>
       {!o ? <p className="muted">{msg ?? 'Loading…'}</p> : (<div className="order-sheet">
         <div className="os-money"><div><span>Total</span><b>{rupees(o.total)}</b></div><div><span>Paid</span><b>{rupees(o.paid)}</b></div><div><span>Balance</span><b className={o.balance ? 'due' : ''}>{rupees(o.balance)}</b></div><div><span>Stage</span><b>{LABEL[o.stage]}</b></div></div>
+        <div className="row gap-10 links-row">
+          {o.quoteId && <Link className="btn line small" to={`/admin/quotes/${o.quoteId._id}`}>Quote {o.quoteId.number}</Link>}
+          {o.customer.phone && <a className="btn line small" href={`tel:${o.customer.phone}`}>Call</a>}
+          {o.customer.phone && <a className="btn line small" href={`https://wa.me/${waNumber(o.customer.phone)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+        </div>
         {NEXT[o.stage] && (
           <div className="os-move">
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional), e.g. Sent to tailor" aria-label="Note" />
             <button type="button" className="btn primary" onClick={() => move(NEXT[o.stage])}>Move to {LABEL[NEXT[o.stage]]}</button>
             <button type="button" className="btn line danger" onClick={() => move('cancelled')}>Cancel order</button>
+          </div>
+        )}
+        {active && (
+          <div className="os-pay os-due">
+            <label className="field">Due date<input type="date" value={due} min={ist(0)} onChange={(e) => setDue(e.target.value)} /></label>
+            <button type="button" className="btn grey" disabled={!due || due === o.dueDate} onClick={saveDue}>Save date</button>
+            {!fit && <button type="button" className="btn line" onClick={() => setFit({ date: o.dueDate && o.dueDate >= ist(0) ? o.dueDate : ist(1), startTime: '11:00', assignedTo: '' })}>Schedule fitting</button>}
+          </div>
+        )}
+        {fit && (
+          <div className="os-fit">
+            <b>Book the fitting</b>
+            <label className="field">Fitting date<input type="date" value={fit.date} min={ist(0)} onChange={(e) => setFit({ ...fit, date: e.target.value })} /></label>
+            <label className="field">Time<input type="time" value={fit.startTime} step={1800} onChange={(e) => setFit({ ...fit, startTime: e.target.value })} /></label>
+            <label className="field">Fitter<select value={fit.assignedTo} onChange={(e) => setFit({ ...fit, assignedTo: e.target.value })}><option value="">Decide later</option>{team.map((t) => <option key={t._id} value={t._id}>{t.name} ({t.role})</option>)}</select></label>
+            <div className="row gap-10"><button type="button" className="btn primary" onClick={bookFitting}>Book fitting</button>
+            <button type="button" className="btn grey" onClick={() => setFit(null)}>Close</button></div>
           </div>
         )}
         {o.balance > 0 && o.stage !== 'cancelled' && (
@@ -119,10 +159,18 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
             <button type="button" className="btn grey" onClick={addPay}>Add payment</button>
           </div>
         )}
+        {['fitted', 'closed'].includes(o.stage) && o.customer.phone && (
+          <div className="os-review">
+            <span>{o.reviewAskedAt ? `Review asked on ${dateShort(o.reviewAskedAt)}` : 'Happy customer? Ask for a Google review.'}</span>
+            <a className="btn line small" href={`https://wa.me/${waNumber(o.customer.phone)}?text=${encodeURIComponent(reviewText)}`} target="_blank" rel="noreferrer"
+              onClick={() => { void run(() => post(`/admin/orders/${id}/review-asked`, {})); }}>{o.reviewAskedAt ? 'Ask again' : 'Ask for review'}</a>
+          </div>
+        )}
+        {info.length > 0 && <div className="warn-box">{info.map((t, i) => <p key={i}>{t}</p>)}</div>}
         {msg && <p className="err">{msg}</p>}
         <h3>Timeline</h3>
         <ol className="timeline">{[...o.timeline].reverse().map((t, i) => <li key={i}><b>{LABEL[t.stage] ?? t.stage}</b><span>{t.note}</span><span className="muted">{new Date(t.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{t.by?.name ? ` · ${t.by.name}` : ''}</span></li>)}</ol>
-        <p className="fine">Due {o.dueDate ?? '–'} · fitting date can change from Visits. Today is {ist(0)}.</p>
+        <p className="fine">Today is {ist(0)}. Fittings you book here show up on the Visits calendar.</p>
       </div>)}
     </Sheet>
   );

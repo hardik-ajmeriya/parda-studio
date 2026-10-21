@@ -1,0 +1,39 @@
+meta {
+  name: Stock received
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/admin/fabrics/{{newFabricId}}/stock
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "mode": "received",
+    "metres": 25,
+    "note": "Supplier delivery"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Stock received", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.stockMetres).to.equal(65);
+    expect(res.body.data.move.change).to.equal(25);
+  });
+}
+
+docs {
+  mode "received" adds metres; mode "set" is a stock count (sets the exact metres). Every change is logged.
+}

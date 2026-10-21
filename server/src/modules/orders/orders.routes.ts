@@ -9,6 +9,9 @@ import { nextNumber } from '../../models/Counter.js';
 import { Order, STAGES } from '../../models/Order.js';
 import { Quote } from '../../models/Quote.js';
 import { Lead } from '../../models/Lead.js';
+import { Fabric } from '../../models/Fabric.js';
+import { StockMove } from '../../models/StockMove.js';
+import { metresPerFabric, moveStock } from '../stock/stock.service.js';
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 const payment = z.object({ amount: z.number().int().min(1, 'Enter an amount'), method: z.enum(['cash', 'upi', 'card', 'bank']), reference: z.string().trim().max(60).optional() });
@@ -34,7 +37,16 @@ ordersRouter.post('/', validateBody(createSchema), async (req, res) => {
   quote.status = 'accepted';
   await quote.save();
   if (quote.leadId) await Lead.updateOne({ _id: quote.leadId }, { status: 'won' });
-  return ok(res, order, 201);
+  // Take the fabric for this order out of stock, and say if any fabric goes below zero.
+  const warnings: string[] = [];
+  for (const [fabricId, metres] of await metresPerFabric(quote)) {
+    const move = await moveStock(fabricId, -metres, 'order', { orderId: order._id, by: req.auth!.sub, note: order.number });
+    if (move && move.balanceAfter < 0) {
+      const f = await Fabric.findById(fabricId).select('name').lean();
+      warnings.push(`${f?.name ?? 'A fabric'} is now ${move.balanceAfter} m. Order more before stitching.`);
+    }
+  }
+  return ok(res, { ...order.toObject(), warnings }, 201);
 });
 
 // Board: one column per stage, plus quotes that were sent but not ordered yet.
@@ -60,7 +72,7 @@ ordersRouter.get('/', async (req, res) => {
 });
 
 ordersRouter.get('/:id', async (req, res) => {
-  const o = await Order.findById(toId(req.params.id, 'Order')).populate('timeline.by', 'name').lean();
+  const o = await Order.findById(toId(req.params.id, 'Order')).populate('timeline.by', 'name').populate('quoteId', 'number publicToken').lean();
   if (!o) throw new AppError(404, 'NOT_FOUND', 'Order not found');
   return ok(res, o);
 });
@@ -76,6 +88,11 @@ ordersRouter.patch('/:id/stage', validateBody(stageSchema), async (req, res) => 
     throw new AppError(400, 'BAD_STAGE', `Can’t move from ${o.stage.replace(/_/g, ' ')} to ${b.stage.replace(/_/g, ' ')}`);
   }
   if (b.stage === 'closed' && o.balance > 0) throw new AppError(400, 'BALANCE_DUE', `₹${o.balance} is still due. Add the payment first.`);
+  if (b.stage === 'cancelled') {
+    // Put this order's fabric back into stock.
+    const taken = await StockMove.find({ orderId: o._id, reason: 'order' }).lean();
+    for (const m of taken) await moveStock(m.fabricId, -m.change, 'order_cancelled', { orderId: o._id, by: req.auth!.sub, note: o.number });
+  }
   o.stage = b.stage;
   if (b.dueDate) o.dueDate = b.dueDate;
   if (b.stage === 'fitted') o.fittedAt = new Date();
@@ -96,4 +113,18 @@ ordersRouter.post('/:id/payments', validateBody(payment), async (req, res) => {
   o.timeline.push({ stage: o.stage, note: `Payment ₹${b.amount} by ${b.method}`, by: req.auth!.sub } as never);
   await o.save();
   return ok(res, { _id: o._id, paid: o.paid, balance: o.balance, payments: o.payments }, 201);
+});
+
+const editSchema = z.object({ dueDate: ymd.optional() }).refine((b) => b.dueDate, { message: 'Nothing to update' });
+ordersRouter.patch('/:id', validateBody(editSchema), async (req, res) => {
+  const o = await Order.findByIdAndUpdate(toId(req.params.id, 'Order'), { $set: req.body }, { new: true }).lean();
+  if (!o) throw new AppError(404, 'NOT_FOUND', 'Order not found');
+  return ok(res, o);
+});
+
+// The shop sent a review request on WhatsApp.
+ordersRouter.post('/:id/review-asked', async (req, res) => {
+  const o = await Order.findByIdAndUpdate(toId(req.params.id, 'Order'), { reviewAskedAt: new Date() }, { new: true }).select('reviewAskedAt').lean();
+  if (!o) throw new AppError(404, 'NOT_FOUND', 'Order not found');
+  return ok(res, o);
 });

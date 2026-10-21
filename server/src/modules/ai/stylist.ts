@@ -8,7 +8,8 @@ type Lang = 'en' | 'gu' | 'hi';
 const LANG: Record<Lang, string> = { en: 'English', gu: 'Gujarati (ગુજરાતી script)', hi: 'Hindi (Devanagari script)' };
 
 async function catalogue() {
-  return Fabric.find({ isActive: true, category: { $in: ['curtain', 'sheer', 'blind'] } })
+  // Only suggest what the shop can sell today.
+  return Fabric.find({ isActive: true, category: { $in: ['curtain', 'sheer', 'blind'] }, $or: [{ category: 'blind' }, { stockMetres: { $gt: 0 } }] })
     .select('name slug category quality type lightControl colours.name pricePerMetre pricePerSqFt bestFor').lean();
 }
 

@@ -1,0 +1,29 @@
+meta {
+  name: Stock history
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/admin/fabrics/{{newFabricId}}/stock
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Stock history", function () {
+    expect(res.body.success).to.equal(true);
+    const r = res.body.data.items.map((m) => m.reason);
+    expect(r).to.include("restock");
+    expect(r).to.include("adjust");
+    expect(r).to.include("opening");
+  });
+}

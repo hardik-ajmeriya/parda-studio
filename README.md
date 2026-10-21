@@ -47,12 +47,14 @@ Check it works:
 | 02-public | Built: fabrics, price estimate, create quote, quote link, book visit, AI stylist |
 | 03-leads | Built: list with counts, detail (quote + visits + AI chat), walk-in, status, AI summary, AI reply |
 | 04-quotes | Built: list, detail, measured sizes (auto re-price), discount and terms, quote check, WhatsApp link, PDF |
-| 05-fabrics-admin | Built: admin list with stock, add, edit price/stock, photo upload, AI description (en/gu/hi, can read the photo), CSV price import |
-| 06-visits | Built: team list, calendar (up to 6 weeks), add/confirm/reschedule/assign, mark done, route plan with samples to carry |
-| 07-orders | Built: order from quote with advance, board by stage (late / due soon), stage moves, payments, monthly stats, weekly to-do insights, ask about your shop |
-| 08-settings | Built: price rules (owner only can change) with an example price |
+| 05-fabrics-admin | Built: admin list with stock, add, edit, photo upload / reorder / delete, stock received + stock count with history, AI description (en/gu/hi, can read the photo), CSV price import |
+| 06-visits | Built: team list, calendar (up to 6 weeks), add/confirm/reschedule/assign, clash warnings, mark done, route plan with samples to carry; fitters see only their own visits |
+| 07-orders | Built: order from quote with advance (takes fabric out of stock), board by stage (late / due soon), stage moves (cancel puts stock back), payments, due date, schedule fitting, ask for review, monthly stats, weekly to-do insights, ask about your shop |
+| 08-settings | Built: price rules (owner only can change) with an example price, website stock rules, team (add, role, reset password, switch off), change my password |
 
-All 8 Bruno folders are built.
+All 8 Bruno folders are built (58 requests).
+
+Stock never changes without a log line: orders take fabric out, cancelled orders put it back, and every restock or count is in the fabric's history.
 
 ## Website (client)
 
@@ -65,12 +67,14 @@ All 8 Bruno folders are built.
 | Collection (/curtains, /fabrics) | Built: category chips, filters (quality, light, colour) kept in the URL, sort, fabric cards, AI tile, compare qualities |
 | Fabric detail (/fabrics/:slug) | Built: photo gallery, description in EN/ગુ/हि when written, price + estimate for a typical window, colours, specs, pairs well with, similar |
 | Book visit (/visit) | Built: form with date, time slot, windows, needs; linked to a quote via ?quote=; confirmation |
-| Admin: Quotes | Built: list, measured sizes per window (re-price), discount / advance / validity, quote check, send on WhatsApp, PDF, create order |
-| Admin: Visits | Built: week calendar (measure / fitting / samples), confirm time, assign, mark done, cancel; day route plan with samples to carry |
-| Admin: Orders | Built: month numbers, this-week to-do, ask about your shop, board by stage, order sheet with stage moves, payments, timeline |
-| Admin: Fabrics | Built: table with stock status, edit price / stock / visibility, photo upload, AI description in 3 languages, add fabric, CSV import |
+| Admin: Quotes | Built: list, measured sizes and fabric change per window (re-price), discount / advance / validity, quote check, send on WhatsApp, PDF, create order with low-stock warnings |
+| Admin: Visits | Built: week and list view, filter by team member, click an empty slot to book, waiting-for-a-time strip, new visit for a lead / order / new customer, clash warnings, confirm on WhatsApp, call and directions, mark done, cancel; day route plan in Google Maps with samples to carry; fitter mode |
+| Admin: Orders | Built: month numbers, this-week to-do, ask about your shop, board by stage, order sheet with quote link, call / WhatsApp, stage moves, due date, schedule fitting, payments, ask for a Google review, timeline |
+| Admin: Fabrics | Built: table with stock status; fabric panel with Details (full edit, colours), Stock (received, stock count, history), Photos (upload, main photo, order, delete), Description (AI in 3 languages); add fabric, CSV import |
+| Admin: Settings | Built: price rules, website stock rules (hide out-of-stock, block quotes), team and roles, my account |
+| Out of stock on the website | Built: badge in the collection, notice + WhatsApp on the fabric page, not offered in the studio or by the AI stylist |
 
-Shop details (address, phone, WhatsApp, rating, reviews) live in `client/src/config/site.ts`. Values in [brackets] must come from the shop.
+Shop details (address, phone, WhatsApp, Google review link, rating, reviews) live in `client/src/config/site.ts`. Values in [brackets] must come from the shop.
 Photos in `client/public/images` are sample catalogue photos: confirm the shop may use them before going live.
 
 AI is optional: add `ANTHROPIC_API_KEY` to `server/.env` for real AI replies. Without it the stylist uses simple built-in rules.

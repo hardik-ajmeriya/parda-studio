@@ -181,3 +181,6 @@
   .needs { grid-template-columns: repeat(2, 1fr); }
   .how-grid.three { grid-template-columns: 1fr; }
 }
+
+.oos { position: absolute; left: 12px; top: 12px; padding: 5px 10px; border-radius: 980px; background: rgba(29, 29, 31, 0.78); color: #fff; font-size: 12px; font-weight: 600; backdrop-filter: blur(8px); }
+.fd-oos { padding: 12px 14px; border-radius: 14px; background: #fff4e0; color: #8a4b00; font-size: 14px; line-height: 20px; }

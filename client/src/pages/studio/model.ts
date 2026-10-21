@@ -34,12 +34,14 @@ export const fabricsFor = (w: StudioWindow, cat: { curtain: Fabric[]; sheer: Fab
 export function fixFabrics(w: StudioWindow, cat: { curtain: Fabric[]; sheer: Fabric[]; blind: Fabric[] }): StudioWindow {
   const list = fabricsFor(w, cat);
   let next = w;
-  if (!list.some((f) => f._id === w.fabricId)) {
-    const pick = list.find((f) => f.quality === w.quality) ?? list[0];
+  if (!list.some((f) => f._id === w.fabricId && f.inStock !== false)) {
+    const avail = list.filter((f) => f.inStock !== false);
+    const pick = avail.find((f) => f.quality === w.quality) ?? avail[0] ?? list[0];
     if (pick) next = { ...next, fabricId: pick._id };
   }
-  if (w.product === 'curtain_sheer' && !cat.sheer.some((f) => f._id === w.sheerFabricId)) {
-    const s = cat.sheer.find((f) => f.quality === w.quality) ?? cat.sheer[0];
+  if (w.product === 'curtain_sheer' && !cat.sheer.some((f) => f._id === w.sheerFabricId && f.inStock !== false)) {
+    const avail = cat.sheer.filter((f) => f.inStock !== false);
+    const s = avail.find((f) => f.quality === w.quality) ?? avail[0] ?? cat.sheer[0];
     if (s) next = { ...next, sheerFabricId: s._id };
   }
   if (w.product !== 'curtain_sheer' && next.sheerFabricId) next = { ...next, sheerFabricId: undefined };

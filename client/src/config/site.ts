@@ -7,6 +7,7 @@ export const SITE = {
   phone: '[PHONE]', // e.g. +91 98xxxxxxxx
   whatsapp: '', // digits only with country code, e.g. 9198xxxxxxxx; empty hides the WhatsApp links
   mapsUrl: '', // Google Maps link to the shop
+  reviewUrl: '', // Google review link for the shop (used in the "Ask for review" message)
   rating: '[x.x]',
   reviewCount: '[n]',
   fabricsInStore: '[500+]',

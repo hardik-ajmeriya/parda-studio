@@ -5,7 +5,7 @@ export interface Fabric {
   _id: string; slug: string; name: string; category: 'curtain' | 'sheer' | 'lining' | 'blind';
   quality: 'economy' | 'standard' | 'premium'; type: string; lightControl: string;
   pricePerMetre?: number; pricePerSqFt?: number; colours: { name: string; hex?: string }[]; images?: { url: string; kind?: string }[];
-  widthCm?: number; composition?: string; care?: string; bestFor?: string[]; description?: { en?: string; gu?: string; hi?: string };
+  inStock?: boolean; widthCm?: number; composition?: string; care?: string; bestFor?: string[]; description?: { en?: string; gu?: string; hi?: string };
 }
 
 export const LIGHT_LABEL: Record<string, string> = { sheer: 'Lets light in', filtering: 'Light filtering', dimout: 'Dim-out', blackout: 'Blackout' };

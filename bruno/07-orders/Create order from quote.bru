@@ -44,5 +44,6 @@ tests {
     expect(res.body.success).to.equal(true);
     expect(res.body.data.number).to.match(/^OR-\d+$/);
     expect(res.body.data.balance).to.equal(res.body.data.total - 5000);
+    expect(res.body.data.warnings).to.be.an("array");
   });
 }

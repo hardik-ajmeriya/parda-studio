@@ -14,7 +14,8 @@ import { Quotes } from './pages/admin/quotes/Quotes';
 import { Visits } from './pages/admin/visits/Visits';
 import { Orders } from './pages/admin/orders/Orders';
 import { Fabrics } from './pages/admin/fabrics/Fabrics';
-import { RequireAuth } from './lib/auth';
+import { Settings } from './pages/admin/settings/Settings';
+import { RequireAuth, useAuth } from './lib/auth';
 
 export function App() {
   return (
@@ -31,7 +32,7 @@ export function App() {
       </Route>
       <Route path="admin/login" element={<Login />} />
       <Route path="admin" element={<RequireAuth><AdminLayout /></RequireAuth>}>
-        <Route index element={<Navigate to="leads" replace />} />
+        <Route index element={<AdminHome />} />
         <Route path="leads" element={<Leads />} />
         <Route path="leads/:id" element={<Leads />} />
         <Route path="quotes" element={<Quotes />} />
@@ -39,7 +40,13 @@ export function App() {
         <Route path="visits" element={<Visits />} />
         <Route path="orders" element={<Orders />} />
         <Route path="fabrics" element={<Fabrics />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>
   );
+}
+
+function AdminHome() {
+  const { user } = useAuth();
+  return <Navigate to={user?.role === 'fitter' ? 'visits' : 'leads'} replace />;
 }

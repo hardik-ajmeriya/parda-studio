@@ -154,6 +154,7 @@ function FabricCard({ f }: { f: Fabric }) {
     <article className="fcard">
       <Link to={`/fabrics/${f.slug}`} className="fcard-img">
         <img src={fabricPhoto(f)} alt={`${f.name} curtain`} loading="lazy" />
+        {f.inStock === false && <span className="oos">Out of stock</span>}
         {f.colours[0] && <span className="fcard-sw"><ColourDot name={f.colours[0].name} hex={f.colours[0].hex} size={52} /></span>}
       </Link>
       <div className="fcard-body">
@@ -161,7 +162,7 @@ function FabricCard({ f }: { f: Fabric }) {
         <span className="muted">{f.quality[0].toUpperCase() + f.quality.slice(1)} · {f.category === 'curtain' ? TYPE_LABEL[f.type] ?? f.type : f.category === 'sheer' ? 'Sheer' : 'Blind'} · {LIGHT_LABEL[f.lightControl]}</span>
         <div className="fcard-foot">
           <span className="dots">{f.colours.slice(0, 4).map((c) => <ColourDot key={c.name} name={c.name} hex={c.hex} size={14} />)}</span>
-          <Link to={`/studio?fabric=${f.slug}`} className="btn-try">Try in studio</Link>
+          {f.inStock === false ? <Link to={`/fabrics/${f.slug}`} className="btn-try">Ask us</Link> : <Link to={`/studio?fabric=${f.slug}`} className="btn-try">Try in studio</Link>}
         </div>
       </div>
     </article>

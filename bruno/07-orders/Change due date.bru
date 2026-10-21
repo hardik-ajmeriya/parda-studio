@@ -1,0 +1,37 @@
+meta {
+  name: Change due date
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/orders/{{orderId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "dueDate": "{{newDue}}"
+  }
+}
+
+script:pre-request {
+  const ist = (days) => new Date(Date.now() + days * 864e5 + 5.5 * 3600e3).toISOString().slice(0, 10);
+  bru.setVar("newDue", ist(9));
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Change due date", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.dueDate).to.equal(bru.getVar("newDue"));
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Get shop settings
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/admin/settings/shop
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Get shop settings", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data).to.have.all.keys("hideOutOfStock","blockOutOfStockQuotes");
+  });
+}

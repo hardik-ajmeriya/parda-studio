@@ -81,8 +81,14 @@ export function FabricDetail() {
             {f.colours.length > 0 && <div className="fd-colours"><span><b>Colour</b> · {f.colours[colour]?.name}</span>
               <div>{f.colours.map((c, i) => <button key={c.name} type="button" aria-label={c.name} aria-pressed={colour === i} onClick={() => { setColour(i); const gi = gallery.findIndex((g) => g.label === c.name); if (gi >= 0) setImg(gi); }}><ColourDot name={c.name} hex={c.hex} size={36} ring={colour === i} /></button>)}</div></div>}
             <div className="fd-light"><span><b>Light control</b><span>{LIGHT_LABEL[f.lightControl]}</span></span><span className="bar"><span style={{ width: `${LIGHT_BAR[f.lightControl] ?? 45}%` }} /></span></div>
-            <Link to={`/studio?fabric=${f.slug}`} className="pill pill-lg wide">Design &amp; quote with this fabric</Link>
-            <a href={whatsappLink(`Hi, I'm interested in ${f.name}.`)} className="pill pill-lg wide pill-outline">Ask about it on WhatsApp</a>
+            {f.inStock === false ? (<>
+              <p className="fd-oos" role="status"><b>Out of stock right now.</b> Ask us when it’s back, or for a close match we have today.</p>
+              <a href={whatsappLink(`Hi, when will ${f.name} be back in stock?`)} className="pill pill-lg wide">Ask on WhatsApp</a>
+              <Link to={`/curtains?light=${f.lightControl}`} className="pill pill-lg wide pill-outline">See similar fabrics</Link>
+            </>) : (<>
+              <Link to={`/studio?fabric=${f.slug}`} className="pill pill-lg wide">Design &amp; quote with this fabric</Link>
+              <a href={whatsappLink(`Hi, I'm interested in ${f.name}.`)} className="pill pill-lg wide pill-outline">Ask about it on WhatsApp</a>
+            </>)}
             <div className="fd-perks"><span>Free sample at your visit</span><span>Stitched to your size</span><span>Fitting included</span></div>
             <table className="specs"><tbody>{specs.filter(([, v]) => v).map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>
           </div>

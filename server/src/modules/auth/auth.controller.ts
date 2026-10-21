@@ -56,3 +56,14 @@ export async function logout(req: Request, res: Response) {
   clearRefreshCookie(res);
   res.status(204).end();
 }
+
+export async function changePassword(req: Request, res: Response) {
+  const { current, next } = req.body as { current: string; next: string };
+  const user = await User.findById(req.auth!.sub).select('+passwordHash +tokenVersion');
+  if (!user || !(await bcrypt.compare(current, user.passwordHash))) throw new AppError(400, 'VALIDATION_ERROR', 'Current password is wrong', { current: 'Current password is wrong' });
+  user.passwordHash = await bcrypt.hash(next, 12);
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1; // sign out other devices
+  await user.save();
+  const accessToken = issueTokens(res, user);
+  return ok(res, { accessToken });
+}

@@ -1,0 +1,47 @@
+meta {
+  name: Schedule fitting
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/admin/visits
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "type": "fitting",
+    "orderId": "{{orderId}}",
+    "date": "{{fitDay}}",
+    "startTime": "15:00",
+    "durationMin": 90,
+    "assignedTo": "{{fitterId}}"
+  }
+}
+
+script:pre-request {
+  const ist = (days) => new Date(Date.now() + days * 864e5 + 5.5 * 3600e3).toISOString().slice(0, 10);
+  bru.setVar("fitDay", ist(9));
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Schedule fitting", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.type).to.equal("fitting");
+    expect(res.body.data.warnings).to.be.an("array");
+  });
+}
+
+docs {
+  Customer and area come from the order. warnings lists clashes for the same fitter.
+}

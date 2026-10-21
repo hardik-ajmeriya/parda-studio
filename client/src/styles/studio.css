@@ -150,3 +150,6 @@
   .pb-price b { font-size: 20px; }
   .field-row { flex-direction: column; }
 }
+
+.opt-card:disabled, .sheer-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+.opt-card:disabled img, .sheer-pill:disabled img { filter: grayscale(0.7); }

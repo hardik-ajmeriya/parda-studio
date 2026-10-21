@@ -1,0 +1,41 @@
+meta {
+  name: Reorder photos
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/api/admin/fabrics/{{newFabricId}}/images
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "urls": {{photoUrls}}
+  }
+}
+
+script:pre-request {
+  // Put the uploaded photo first (it becomes the main photo on the website).
+  const urls = JSON.parse(bru.getVar("photoUrlsRaw") || "[]");
+  const up = urls.filter((u) => u.startsWith("/uploads/"));
+  const rest = urls.filter((u) => !u.startsWith("/uploads/"));
+  bru.setVar("photoUrls", JSON.stringify([...up, ...rest]));
+  bru.setVar("firstPhoto", (up[0] || rest[0]));
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Reorder photos", function () {
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.images[0].url).to.equal(bru.getVar("firstPhoto"));
+  });
+}
