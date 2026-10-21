@@ -40,6 +40,7 @@ const quoteSchema = new Schema(
     wantsVisit: { type: Boolean, default: false },
     status: { type: String, enum: ['submitted', 'draft', 'sent', 'accepted', 'expired'], default: 'submitted', index: true },
     validUntil: Date,
+    sentAt: Date,
     notes: String,
   },
   { timestamps: true },

@@ -46,7 +46,8 @@ Check it works:
 | 01-auth | Built |
 | 02-public | Built: fabrics, price estimate, create quote, quote link, book visit, AI stylist |
 | 03-leads | Built: list with counts, detail (quote + visits + AI chat), walk-in, status, AI summary, AI reply |
-| 04-quotes … 08-settings | Next |
+| 04-quotes | Built: list, detail, measured sizes (auto re-price), discount and terms, quote check, WhatsApp link, PDF |
+| 05-fabrics-admin … 08-settings | Next |
 
 AI is optional: add `ANTHROPIC_API_KEY` to `server/.env` for real AI replies. Without it the stylist uses simple built-in rules.
 

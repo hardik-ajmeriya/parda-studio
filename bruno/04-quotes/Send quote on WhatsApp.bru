@@ -30,5 +30,7 @@ assert {
 tests {
   test("Send quote on WhatsApp", function () {
     expect(res.body.success).to.equal(true);
+    expect(res.body.data.status).to.equal("sent");
+    expect(res.body.data.whatsappUrl).to.contain("https://wa.me/");
   });
 }

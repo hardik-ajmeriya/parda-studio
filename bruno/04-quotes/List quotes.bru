@@ -5,13 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/admin/quotes?status=draft&page=1&limit=20
+  url: {{baseUrl}}/api/admin/quotes?status=&page=1&limit=20
   body: none
   auth: bearer
 }
 
 params:query {
-  status: draft
+  status: 
   page: 1
   limit: 20
 }

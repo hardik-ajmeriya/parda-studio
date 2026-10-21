@@ -8,6 +8,7 @@ import { Quote } from '../../models/Quote.js';
 import { Lead } from '../../models/Lead.js';
 import { nextNumber } from '../../models/Counter.js';
 import { createQuoteSchema, estimateSchema } from './quotes.schemas.js';
+import { streamQuotePdf } from './quote-pdf.js';
 import { priceWindows } from './quotes.service.js';
 import { loadLeadDetail, makeSummary } from '../leads/leads.service.js';
 
@@ -54,4 +55,10 @@ quotesRouter.get('/public/:token', async (req, res) => {
     .lean();
   if (!quote) throw new AppError(404, 'NOT_FOUND', 'Quote not found');
   return ok(res, quote);
+});
+
+quotesRouter.get('/public/:token/pdf', async (req, res) => {
+  const quote = await Quote.findOne({ publicToken: req.params.token }).lean();
+  if (!quote) throw new AppError(404, 'NOT_FOUND', 'Quote not found');
+  streamQuotePdf(quote as never, res);
 });

@@ -35,6 +35,8 @@ tests {
   test("Update window after visit", function () {
     expect(res.body.success).to.equal(true);
     expect(res.body.data.total).to.be.a("number");
+    expect(res.body.data.windows[0].measured.widthCm).to.equal(186);
+    expect(res.body.data.status).to.equal("draft");
   });
 }
 
