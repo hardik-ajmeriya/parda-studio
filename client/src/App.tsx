@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { SiteLayout } from './layouts/SiteLayout';
 import { AdminLayout } from './layouts/AdminLayout';
-import { Home } from './pages/Home';
+import { Home } from './pages/home/Home';
 import { ComingSoon } from './pages/ComingSoon';
 import { Login } from './pages/admin/Login';
 import { AdminHome } from './pages/admin/AdminHome';
@@ -14,6 +14,7 @@ export function App() {
         <Route index element={<Home />} />
         <Route path="studio" element={<ComingSoon title="Design & Quote" />} />
         <Route path="curtains" element={<ComingSoon title="Curtains" />} />
+        <Route path="fabrics" element={<ComingSoon title="Fabrics" />} />
         <Route path="fabrics/:slug" element={<ComingSoon title="Fabric detail" />} />
         <Route path="quote/:token" element={<ComingSoon title="Your quotation" />} />
         <Route path="visit" element={<ComingSoon title="Free measurement visit" />} />

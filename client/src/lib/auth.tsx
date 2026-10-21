@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { api, post, setAccessToken } from './api';
 
@@ -16,13 +16,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
 
-  // On page load, try the refresh cookie so the admin stays logged in after a reload.
+  // On admin pages, try the refresh cookie once so the admin stays logged in after a reload.
+  // Public pages skip it: visitors have no session.
+  const { pathname } = useLocation();
+  const tried = useRef(false);
   useEffect(() => {
+    if (tried.current || !pathname.startsWith('/admin')) return;
+    tried.current = true;
     post<{ accessToken: string; user: User }>('/auth/refresh')
       .then((r) => { setAccessToken(r.accessToken); setUser(r.user); })
       .catch(() => {})
       .finally(() => setReady(true));
-  }, []);
+  }, [pathname]);
 
   const login = useCallback(async (phone: string, password: string) => {
     const r = await post<{ accessToken: string; user: User }>('/auth/login', { phone, password });
