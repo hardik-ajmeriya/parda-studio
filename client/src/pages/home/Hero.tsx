@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { photo } from '../../lib/photos';
 import { rupees } from '../../lib/format';
@@ -9,6 +9,13 @@ type Product = 'curtain_sheer' | 'curtain' | 'sheer' | 'blinds';
 type Quality = 'standard' | 'economy' | 'premium';
 const PRODUCTS: [Product, string][] = [['curtain_sheer', 'curtain + sheer'], ['curtain', 'curtains'], ['sheer', 'sheers'], ['blinds', 'blinds']];
 const QUALITIES: [Quality, string][] = [['standard', 'Standard'], ['economy', 'Economy'], ['premium', 'Premium']];
+const SLIDES = [
+  { img: 'room-gold-living', fabric: 'Honey linen', slug: 'honey-linen', room: 'Living room', note: 'Linen look that softens daylight' },
+  { img: 'room-blue-sheer', fabric: 'Sky sheer', slug: 'sky-sheer', room: 'Lounge', note: 'Sheer for daylight with privacy' },
+  { img: 'room-grey-chair', fabric: 'Stone weave', slug: 'stone-weave', room: 'Reading corner', note: 'Dim-out that keeps rooms cool' },
+  { img: 'sheer-border-room', fabric: 'Ivory sheer', slug: 'ivory-sheer', room: 'Bedroom', note: 'Soft morning light, all day' },
+] as const;
+const SLIDE_MS = 6000;
 
 export function Hero() {
   const cat = useCatalog();
@@ -39,24 +46,27 @@ export function Hero() {
 
   return (
     <section className="hero" aria-label="Introduction">
-      <img className="hero-img" src={photo('hero-sheer-velvet')} alt="Deep brown curtain beside a sunlit sheer" fetchPriority="high" />
-      <span className="hero-shade" aria-hidden="true" />
-      <div className="hero-inner">
-        <p className="hero-eyebrow">Curtains, sheers and blinds · Rajkot</p>
-        <h1>Made for your window.</h1>
-        <p className="hero-lead">Choose from hundreds of real fabrics, see the price in seconds, and let us measure, stitch and fit.</p>
-        <div className="row">
-          <Link to="/studio" className="pill pill-lg">Get instant quote</Link>
-          <Link to="/visit" className="pill pill-lg pill-ghost">Book a free visit</Link>
+      <div className="wrap hero-grid">
+        <div className="hero-copy">
+          <p className="hero-eyebrow">Made-to-measure curtains · Rajkot</p>
+          <h1>Curtains made for your window.</h1>
+          <p className="hero-lead">Pick from real fabrics, see the full price in seconds, and let us measure, stitch and fit.</p>
+          <div className="hero-actions">
+            <Link to="/studio" className="pill pill-lg">Get instant quote</Link>
+            <Link to="/visit" className="pill pill-lg pill-grey">Book a free visit</Link>
+          </div>
+          <ul className="hero-proof">
+            <li><Check /> Free measurement at home</li>
+            <li><Check /> Every price shown line by line</li>
+            <li><Check /> Stitched and fitted in about 5 days</li>
+          </ul>
         </div>
+        <HeroCarousel prices={Object.fromEntries([...cat.curtain, ...cat.sheer].map((f) => [f.slug, f.pricePerMetre ?? 0]))} />
       </div>
 
-      <div className="hero-tag" aria-hidden="true">
-        <span className="hero-dot" />
-        <span className="glass hero-label"><img src={photo('sheer-closeup')} alt="" /><span><b>Linen sheer</b><span>Lets light in</span></span></span>
-      </div>
-
-      <form className="quick-price glass" aria-label="Quick price" onSubmit={(e) => e.preventDefault()}>
+      <div className="wrap">
+      <form className="quick-price" aria-label="Quick price" onSubmit={(e) => e.preventDefault()}>
+        <span className="qp-label">Quick price</span>
         <p className="qp-sentence">
           My window is{' '}
           <input aria-label="Width in centimetres" value={width} inputMode="decimal" maxLength={4} style={{ width: `${Math.max(2, width.length) + 0.6}ch` }}
@@ -80,6 +90,53 @@ export function Hero() {
         </span>
         <Link to={studioUrl} className="qp-cta">See full quote</Link>
       </form>
+      </div>
     </section>
+  );
+}
+
+const Check = () => (
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17 19 7.5" /></svg>
+);
+const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} /></svg>
+);
+
+/** Room photos that fade from one to the next. Pauses on hover, focus and when motion is reduced. */
+function HeroCarousel({ prices }: { prices: Record<string, number> }) {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduced = useRef(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const go = useCallback((n: number) => setI((n + SLIDES.length) % SLIDES.length), []);
+  useEffect(() => {
+    if (paused || reduced.current) return;
+    const t = setTimeout(() => go(i + 1), SLIDE_MS);
+    return () => clearTimeout(t);
+  }, [i, paused, go]);
+  const startX = useRef<number | null>(null);
+  const s = SLIDES[i];
+  return (
+    <div className="hero-media" role="region" aria-roledescription="carousel" aria-label="Rooms with our fabrics"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+      onPointerDown={(e) => { startX.current = e.clientX; }}
+      onPointerUp={(e) => { if (startX.current === null) return; const dx = e.clientX - startX.current; if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1)); startX.current = null; }}>
+      {SLIDES.map((sl, n) => (
+        <img key={sl.img} className={`hero-slide${n === i ? ' is-active' : ''}`} src={photo(sl.img)} alt={n === i ? `${sl.fabric} curtains in a ${sl.room.toLowerCase()}` : ''}
+          aria-hidden={n !== i} fetchPriority={n === 0 ? 'high' : 'low'} loading={n === 0 ? 'eager' : 'lazy'} draggable={false} />
+      ))}
+      <span className="hero-media-shade" aria-hidden="true" />
+      <Link to={`/fabrics/${s.slug}`} className="hero-caption" aria-live="polite">
+        <span className="hero-caption-room">{s.room}</span>
+        <b>{s.fabric}</b>
+        <span>{s.note}{prices[s.slug] ? ` · ${rupees(prices[s.slug])}/m` : ''}</span>
+      </Link>
+      <div className="hero-controls">
+        <div className="hero-dots" role="group" aria-label="Choose a photo">
+          {SLIDES.map((sl, n) => <button key={sl.img} type="button" aria-label={`Photo ${n + 1} of ${SLIDES.length}: ${sl.fabric}`} aria-current={n === i} onClick={() => go(n)}><span style={n === i && !paused && !reduced.current ? { animationDuration: `${SLIDE_MS}ms` } : undefined} /></button>)}
+        </div>
+        <button type="button" className="hero-arrow" aria-label="Previous photo" onClick={() => go(i - 1)}><Arrow dir="left" /></button>
+        <button type="button" className="hero-arrow" aria-label="Next photo" onClick={() => go(i + 1)}><Arrow dir="right" /></button>
+      </div>
+    </div>
   );
 }

@@ -68,8 +68,7 @@ export function Collection() {
   return (
     <>
       <div className="subbar"><div className="subbar-inner"><b>{view ? title : 'Shop'}</b>
-        <nav aria-label="Shop links"><a href="#compare">Compare qualities</a></nav>
-        <Link to="/studio" className="pill pill-small">Get quote</Link></div></div>
+        <nav aria-label="Shop links"><a href="#compare">Compare qualities</a></nav></div></div>
 
       <div className="wrap shop">
         <div className="shop-head">

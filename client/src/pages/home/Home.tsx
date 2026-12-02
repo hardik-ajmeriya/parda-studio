@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router';
 import { Hero } from './Hero';
 import { Rooms } from './Rooms';
 import { Fabrics } from './Fabrics';
@@ -12,19 +11,11 @@ import { Visit } from './Visit';
 import { DEMO, SITE } from '../../config/site';
 import '../../styles/home.css';
 
-const CHAPTERS = [['rooms', 'Rooms'], ['fabrics', 'Fabrics'], ['studio', 'Studio'], ['light', 'Light'], ['stylist', 'AI Stylist'], ['homes', 'Homes']];
 
 export function Home() {
   useEffect(() => { document.title = `${SITE.name} · Made-to-measure curtains in ${SITE.city}`; }, []);
   return (
     <>
-      <div className="subbar">
-        <div className="subbar-inner">
-          <b>Made to measure</b>
-          <nav aria-label="On this page">{CHAPTERS.map(([id, l]) => <a key={id} href={`#${id}`}>{l}</a>)}</nav>
-          <Link to="/studio" className="pill pill-small">Get quote</Link>
-        </div>
-      </div>
       <Hero />
       <section className="trust" aria-label="Why customers trust us">
         <div className="wrap trust-grid">
