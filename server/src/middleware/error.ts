@@ -26,6 +26,13 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     res.status(400).json({ success: false, error: { code: 'BAD_JSON', message: 'Request body is not valid JSON' } });
     return;
   }
+  // Other client mistakes from Express itself (body too large, wrong encoding…): answer 4xx, not 500
+  const e = err as { status?: number; expose?: boolean; type?: string };
+  if (e && typeof e.status === 'number' && e.status >= 400 && e.status < 500 && e.expose) {
+    const tooBig = e.status === 413;
+    res.status(e.status).json({ success: false, error: { code: tooBig ? 'TOO_LARGE' : 'BAD_REQUEST', message: tooBig ? 'Request is too large' : 'Bad request' } });
+    return;
+  }
   console.error(err);
   res.status(500).json({ success: false, error: { code: 'SERVER_ERROR', message: isProd ? 'Something went wrong' : String(err) } });
 }
