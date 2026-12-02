@@ -41,7 +41,8 @@ export function createApp() {
       try { await Promise.race([mongoose.connection.db!.admin().ping(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 2000))]); } catch { db = 'slow'; }
     }
     res.set('Cache-Control', 'no-store');
-    return ok(res, { status: 'ok', db, uptimeSec: Math.round(process.uptime()), time: new Date().toISOString() });
+    // 503 lets Render and uptime monitors see a database problem
+    return ok(res, { status: db === 'disconnected' ? 'degraded' : 'ok', db, uptimeSec: Math.round(process.uptime()), time: new Date().toISOString() }, db === 'disconnected' ? 503 : 200);
   });
   app.use('/uploads', uploadsRouter);
   app.use(demoGuard);

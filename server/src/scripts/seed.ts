@@ -40,7 +40,7 @@ async function main() {
   if (!phone || !password || password.length < 8) {
     throw new Error('Set SEED_ADMIN_PHONE and SEED_ADMIN_PASSWORD (8+ characters) in server/.env');
   }
-  await connectDb(env.MONGO_URI);
+  await connectDb(env.MONGO_URI, { dbName: env.MONGO_DB_NAME, maxPoolSize: 2, retries: 2 });
   const passwordHash = await bcrypt.hash(password, 12);
   const existing = await User.findOne({ phone });
   if (existing) {

@@ -23,6 +23,8 @@ npm run seed                                   # owner login + sample fabrics + 
 npm run dev                                    # API :5000 + website :5173 together
 ```
 
+Using MongoDB Atlas instead of Docker: put the `mongodb+srv://…` string in `MONGO_URI` and run `npm run db:check`. Setup steps: [DEPLOY.md](DEPLOY.md#1-mongodb-atlas).
+
 In `server/.env` set:
 - `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`: two different long random strings
   (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`)

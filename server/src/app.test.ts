@@ -11,10 +11,10 @@ beforeAll(() => {
 const load = async () => (await import('./app.js')).createApp();
 
 describe('API without a database', () => {
-  it('GET /api/health answers', async () => {
+  it('GET /api/health answers 503 and says the database is down', async () => {
     const res = await request(await load()).get('/api/health');
-    expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
+    expect(res.status).toBe(503);
+    expect(res.body.data).toMatchObject({ status: 'degraded', db: 'disconnected' });
   });
 
   it('POST /api/auth/login rejects a bad body with field errors', async () => {

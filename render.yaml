@@ -24,6 +24,10 @@ services:
         value: "22"
       - key: MONGO_URI # MongoDB Atlas connection string (free M0 cluster)
         sync: false
+      - key: MONGO_DB_NAME # used when the Atlas string has no database name
+        value: parda_studio
+      - key: MONGO_MAX_POOL
+        value: "10"
       - key: CORS_ORIGIN # your Vercel URL, e.g. https://parda-studio.vercel.app
         sync: false
       - key: JWT_ACCESS_SECRET
