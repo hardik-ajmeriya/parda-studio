@@ -22,6 +22,7 @@ import { statsRouter } from './modules/stats/stats.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { errorHandler, notFound } from './middleware/error.js';
+import { lastHeartbeats } from './lib/keepAlive.js';
 import { demoGuard, demoRouter } from './demo/demo.routes.js';
 
 export function createApp() {
@@ -37,12 +38,14 @@ export function createApp() {
   // Health check for Render and the keep-awake pings. Also touches the database so a free cluster stays active.
   app.get('/api/health', async (_req, res) => {
     let db = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+    let heartbeats: Record<string, string> = {};
     if (db === 'connected') {
       try { await Promise.race([mongoose.connection.db!.admin().ping(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 2000))]); } catch { db = 'slow'; }
+      heartbeats = await lastHeartbeats().catch(() => ({}));
     }
     res.set('Cache-Control', 'no-store');
     // 503 lets Render and uptime monitors see a database problem
-    return ok(res, { status: db === 'disconnected' ? 'degraded' : 'ok', db, uptimeSec: Math.round(process.uptime()), time: new Date().toISOString() }, db === 'disconnected' ? 503 : 200);
+    return ok(res, { status: db === 'disconnected' ? 'degraded' : 'ok', db, uptimeSec: Math.round(process.uptime()), heartbeats, time: new Date().toISOString() }, db === 'disconnected' ? 503 : 200);
   });
   app.use('/uploads', uploadsRouter);
   app.use(demoGuard);

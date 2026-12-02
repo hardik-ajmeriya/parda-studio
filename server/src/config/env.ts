@@ -22,6 +22,10 @@ const schema = z.object({
   // Pings the API's own public URL so a free host never puts it to sleep (production only).
   KEEP_ALIVE: z.enum(['true', 'false']).default('true'),
   KEEP_ALIVE_MINUTES: z.coerce.number().min(1).max(14).default(10),
+  // Website URL (Vercel). The self-ping also goes through it, so both routes stay warm.
+  FRONTEND_URL: z.string().url().optional(),
+  // Small write to the database every few hours so Atlas never sees an idle free cluster.
+  DB_HEARTBEAT_HOURS: z.coerce.number().min(1).max(72).default(6),
   // Public demo: one-tap demo logins and sample data that resets itself.
   DEMO_MODE: z.enum(['true', 'false']).default('false'),
   DEMO_RESET_HOURS: z.coerce.number().min(1).max(168).default(6),

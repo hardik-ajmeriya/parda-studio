@@ -44,7 +44,7 @@ Website on Vercel, API on Render, database on MongoDB Atlas, all on free plans. 
 | `render.yaml` | Render Blueprint for the API (build, start, health check, env vars) |
 | `client/vercel.json` | Vercel build + rewrites `/api` and `/uploads` to Render |
 | `.github/workflows/ci.yml` | Typecheck, tests and build on every push |
-| `.github/workflows/keep-alive.yml` | Pings the API every 10 minutes (backup keep-awake) |
+| `.github/workflows/keep-alive.yml` | Keeps Render awake (every 10 min) and Atlas active (daily heartbeat) |
 
 **Public demo:** with `DEMO_MODE=true` the admin login shows one-tap Owner / Staff / Fitter demo logins, and the
 sample data (19 leads, 18 quotes, 9 orders, 11 visits, 18 fabrics with stock history) resets every 6 hours.

@@ -67,19 +67,44 @@ and resets it every `DEMO_RESET_HOURS` (6). Your own data is never involved: use
 4. Environment variable (optional): `VITE_DEMO=true` (default). Set `false` for a real shop to hide the demo strip.
 5. Deploy, then put the Vercel URL into Render's `CORS_ORIGIN`.
 
-## 4. Keep the API awake
+## 4. Keep Render awake and Atlas active
 
-Render's free plan sleeps after 15 minutes without traffic, and the first visitor then waits about 50 seconds.
-Three layers stop that:
+The free plans have two limits:
 
-| Layer | Where | What it does |
+| Service | Free-plan rule | Without help |
 |---|---|---|
-| Self-ping | `server/src/lib/keepAlive.ts` | In production the API calls its own public URL (`RENDER_EXTERNAL_URL`, set by Render) every 10 minutes. The call goes out and back in through Render, so it counts as traffic. |
-| GitHub Action | `.github/workflows/keep-alive.yml` | Pings `/api/health` every 10 minutes. Wakes the API if it ever fell asleep (for example after a deploy). Set the repo variable `RENDER_URL`. |
-| UptimeRobot (recommended extra) | uptimerobot.com, free | HTTP monitor on `https://<your-api>.onrender.com/api/health`, every 5 minutes. Also emails you if the API is down. |
+| Render web service | Sleeps after **15 minutes** with no incoming traffic; waking takes about a minute | The first visitor waits about 50–60 s |
+| MongoDB Atlas free cluster | **Paused after 30 days** with no connections (email warning 7 days before) | The site can't read or write data until you resume it |
 
-Render gives 750 free instance hours a month per workspace. One service running all month uses about 744,
-so keep only **one** free web service awake.
+Several layers cover each one, so a single failure doesn't let the service sleep:
+
+| Layer | Keeps Render awake | Keeps Atlas active | Where | Setup |
+|---|---|---|---|---|
+| Self-ping | Every ~10 min the API calls its own URL and the website's `/api` route. Both come back in as traffic | Each ping also pings the database | `server/src/lib/keepAlive.ts` | Automatic on Render. Set `FRONTEND_URL` for the second route |
+| Open connection + heartbeat | – | Keeps one connection open, and writes a small heartbeat every 6 h | `keepAlive.ts`, `db/connect.ts` | Automatic |
+| GitHub Actions | Pings every 10 min and wakes the API if it ever fell asleep | Writes a heartbeat **straight to Atlas** daily, even if Render is down | `.github/workflows/keep-alive.yml` | Repo variables `RENDER_URL`, `FRONTEND_URL`; secret `MONGO_URI` |
+| Uptime monitor (recommended) | Pings every 5 min from outside GitHub, and emails you if the site is down | Through `/api/health` | uptimerobot.com or cron-job.org (free) | Add an HTTP monitor on `https://<your-api>.onrender.com/api/health` |
+
+Check it any time: `https://<your-api>.onrender.com/api/health` shows the time of the last heartbeat from each source:
+```json
+{ "status": "ok", "db": "connected", "heartbeats": { "api": "…", "github-actions": "…" } }
+```
+
+**GitHub Actions setup** (repo → Settings → Secrets and variables → Actions)
+
+| Type | Name | Value |
+|---|---|---|
+| Variable | `RENDER_URL` | `https://<your-api>.onrender.com` |
+| Variable | `FRONTEND_URL` | `https://<your-app>.vercel.app` (optional) |
+| Variable | `MONGO_DB_NAME` | `parda_studio` (optional) |
+| Secret | `MONGO_URI` | your Atlas connection string |
+
+Then Actions tab → "Keep Render awake and Atlas active" → **Run workflow** once to test. A weekly job keeps the schedule switched on, because GitHub turns off scheduled workflows in repos with no activity for 60 days.
+
+Limits to know:
+- Render gives **750 free hours a month** per workspace. One service awake all month uses about 744, so keep only **one** free web service awake.
+- GitHub may run scheduled jobs late when busy. That's why the API pings itself and an uptime monitor is recommended.
+- Pings use `/api/health`. Never use `/robots.txt`: Render answers it itself while the service sleeps, so it doesn't wake anything.
 
 ## 5. Check the demo
 
@@ -103,6 +128,8 @@ so keep only **one** free web service awake.
 | `TRUST_PROXY` | `2` | Vercel + Render, so rate limits see the visitor's IP |
 | `STORAGE` | `mongo` | uploaded photos in MongoDB (Render's free disk is wiped on deploy) |
 | `KEEP_ALIVE`, `KEEP_ALIVE_MINUTES` | `true`, `10` | self-ping |
+| `FRONTEND_URL` | Vercel URL | second self-ping route |
+| `DB_HEARTBEAT_HOURS` | `6` | database heartbeat for Atlas |
 | `DEMO_MODE`, `DEMO_RESET_HOURS` | `true`, `6` | public demo |
 | `ANTHROPIC_API_KEY` | optional | without it the AI uses built-in rules |
 

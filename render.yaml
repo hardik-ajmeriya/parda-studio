@@ -42,6 +42,10 @@ services:
         value: "true"
       - key: KEEP_ALIVE_MINUTES
         value: "10"
+      - key: FRONTEND_URL # your Vercel URL; the self-ping also goes through it
+        sync: false
+      - key: DB_HEARTBEAT_HOURS # small write so Atlas never pauses the free cluster
+        value: "6"
       - key: DEMO_MODE # one-tap demo logins + sample data that resets itself
         value: "true"
       - key: DEMO_RESET_HOURS

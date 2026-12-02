@@ -25,7 +25,7 @@ export function mongoOptions(uri: string, s: DbSettings = {}): ConnectOptions {
     ...(dbNameInUri(uri) ? {} : { dbName: s.dbName || 'parda_studio' }),
     serverSelectionTimeoutMS: isSrv(uri) ? 15_000 : 5_000, // Atlas can take a few seconds to answer the first time
     maxPoolSize: s.maxPoolSize ?? 10, // the free M0 cluster allows 500 connections in total
-    minPoolSize: 0,
+    minPoolSize: 1, // one connection always open: Atlas counts connections as activity
     socketTimeoutMS: 45_000,
     retryWrites: true,
     appName: 'parda-studio-api',
