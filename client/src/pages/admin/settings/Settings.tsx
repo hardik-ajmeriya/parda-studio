@@ -34,7 +34,7 @@ export function Settings() {
 }
 
 function Num({ label, value, onChange, disabled, step }: { label: string; value: number; onChange: (n: number) => void; disabled?: boolean; step?: string }) {
-  return <label className="num">{label}<input type="number" min={0} step={step ?? '1'} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} /></label>;
+  return <label className="num-field">{label}<input type="number" min={0} step={step ?? '1'} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} /></label>;
 }
 
 function Prices({ canEdit }: { canEdit: boolean }) {

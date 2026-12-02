@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router';
 import './styles/global.css';
 import { AuthProvider } from './lib/auth';
 import { App } from './App';
+import './styles/responsive.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

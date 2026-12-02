@@ -55,7 +55,7 @@ export function Fabrics() {
           </table>
           {data && !data.items.length && <p className="muted pad">No fabrics.</p>}
         </div>
-        {fabric ? <FabricPanel key={fabric._id} f={fabric} onSaved={load} /> : <aside className="fab-panel empty"><p className="muted">Pick a fabric to change its price, stock, photos and description.</p></aside>}
+        {fabric ? <FabricPanel key={fabric._id} f={fabric} onSaved={load} onClose={() => setSel(null)} /> : <aside className="fab-panel empty"><p className="muted">Pick a fabric to change its price, stock, photos and description.</p></aside>}
       </div>
       {adding && <AddFabric onClose={() => setAdding(false)} onDone={(id) => { setAdding(false); void load().then(() => setSel(id)); }} />}
       {importing && <ImportCsv onClose={() => setImporting(false)} onDone={load} />}
@@ -67,14 +67,14 @@ type Tab = 'details' | 'stock' | 'photos' | 'text';
 interface Move { _id: string; change: number; balanceAfter: number; reason: string; note?: string; createdAt: string; by?: { name: string }; orderId?: { number: string } }
 const REASON: Record<string, string> = { order: 'Used for order', order_cancelled: 'Order cancelled', restock: 'Received', adjust: 'Stock count', import: 'Price list import', opening: 'Opening stock' };
 
-function FabricPanel({ f, onSaved }: { f: F; onSaved: () => void }) {
+function FabricPanel({ f, onSaved, onClose }: { f: F; onSaved: () => void; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('details');
   const [msg, setMsg] = useState<string | null>(null);
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(null), 2400); };
   const [label, tone] = stockTone(f);
   return (
     <aside className="fab-panel">
-      <div className="fp-head"><b>{f.name}</b><span className={`st ${tone}`}>{label}</span><a className="btn line small" href={`/fabrics/${f.slug}`} target="_blank" rel="noreferrer">View on site</a></div>
+      <div className="fp-head"><b>{f.name}</b><span className={`st ${tone}`}>{label}</span><a className="btn line small" href={`/fabrics/${f.slug}`} target="_blank" rel="noreferrer">View on site</a><button type="button" className="fp-close" aria-label="Close" onClick={onClose}>×</button></div>
       <div className="seg seg-sm" role="tablist" aria-label="Fabric sections">
         {([['details', 'Details'], ['stock', 'Stock'], ['photos', 'Photos'], ['text', 'Description']] as [Tab, string][]).map(([v, l]) => (
           <button key={v} type="button" role="tab" aria-selected={tab === v} aria-checked={tab === v} onClick={() => setTab(v)}>{l}</button>
