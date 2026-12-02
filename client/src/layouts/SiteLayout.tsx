@@ -5,7 +5,7 @@ import { Chat } from '../components/Icons';
 import { DEMO, SITE, whatsappLink } from '../config/site';
 import { DemoBanner } from '../components/DemoBanner';
 import { photo } from '../lib/photos';
-import { useMotion } from '../lib/useMotion';
+import { lockScroll, scrollToTarget, useMotion } from '../lib/useMotion';
 
 // "Shop" dropdown: three product types with a photo, plus quick links.
 const SHOP = [
@@ -28,10 +28,9 @@ export function SiteLayout() {
   useEffect(() => { setOpen(false); setShop(false); }, [loc.pathname, loc.search, loc.hash]);
   // Hash links (e.g. /#stylist) scroll to the section after the page renders.
   useEffect(() => {
-    if (loc.hash) requestAnimationFrame(() => document.getElementById(loc.hash.slice(1))?.scrollIntoView());
-    else window.scrollTo({ top: 0, behavior: 'instant' }); // new page starts at the top without a smooth scroll
+    if (loc.hash) requestAnimationFrame(() => { const el = document.getElementById(loc.hash.slice(1)); if (el) scrollToTarget(el); });
+    else scrollToTarget(0, true); // a new page starts at the top, without animation
   }, [loc.pathname, loc.hash]);
-  useMotion(loc.pathname);
   // Close the dropdown on outside click or Escape.
   useEffect(() => {
     if (!shop && !open) return;
@@ -41,7 +40,8 @@ export function SiteLayout() {
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
   }, [shop, open]);
-  useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [open]);
+  useEffect(() => { lockScroll(open); return () => lockScroll(false); }, [open]);
+  useMotion(loc.pathname);
   const onShopPage = loc.pathname.startsWith('/curtains') || loc.pathname.startsWith('/fabrics');
 
   return (

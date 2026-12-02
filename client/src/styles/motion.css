@@ -2,24 +2,22 @@
    Everything is switched off for visitors who prefer reduced motion. */
 :root { --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1); --ease-soft: cubic-bezier(0.4, 0, 0.2, 1); }
 
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h, 64px) + 16px); }
+/* Smooth wheel scrolling comes from Lenis (lib/useMotion.ts); CSS smooth-scroll would fight it */
+html { scroll-padding-top: calc(var(--nav-h, 64px) + 16px); }
 
 /* ---------- Scroll reveal (set up by useMotion) ---------- */
 .reveal-ready [data-reveal] {
-  opacity: 0; transform: translate3d(0, 28px, 0);
-  transition: opacity 0.8s var(--ease-out), transform 0.9s var(--ease-out);
+  opacity: 0; transform: translate3d(0, 18px, 0);
+  transition: opacity 0.6s var(--ease-out), transform 0.7s var(--ease-out);
   transition-delay: var(--d, 0ms);
 }
 .reveal-ready [data-reveal].in { opacity: 1; transform: none; }
-/* Photos and big cards: a touch of scale instead of a long slide */
-.reveal-ready .hero-media[data-reveal], .reveal-ready .rail > .room-card[data-reveal], .reveal-ready .homes-grid > [data-reveal],
-.reveal-ready .vh-photo[data-reveal], .reveal-ready .fd-gallery[data-reveal] { transform: translate3d(0, 20px, 0) scale(0.98); }
 /* Hero text arrives first, photo slightly after */
 .reveal-ready .hero-media[data-reveal] { transition-delay: 180ms; }
 
 /* ---------- Navbar ---------- */
 .nav { transition: box-shadow 0.3s var(--ease-soft), background 0.3s var(--ease-soft); }
-.nav.scrolled { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.06); }
+.nav.scrolled { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04); }
 .nav-panel:not([hidden]) { animation: drop-in 0.22s var(--ease-out); transform-origin: 20% 0; }
 @keyframes drop-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.98); } to { opacity: 1; transform: none; } }
 .nav-mobile:not([hidden]) { animation: fade-up 0.25s var(--ease-out); }
@@ -68,23 +66,24 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h, 64px) + 16
 .cat-chip:hover img, .fd-thumbs button:hover { transform: translate3d(0, -3px, 0); }
 .swatches a:hover, .fd-colours button:hover { transform: scale(1.1); }
 
-/* ---------- Parallax on big photos (browsers with scroll-driven animations; runs off the main thread) ---------- */
-@supports (animation-timeline: view()) {
-  .room-card img, .tile-photo img, .visit-photo img, .homes-grid figure img, .vh-photo > img {
-    animation: drift linear both; animation-timeline: view(); animation-range: entry 0% exit 100%;
-  }
-  @keyframes drift { from { translate: 0 -5%; } to { translate: 0 5%; } }
-  .room-card img, .tile-photo img, .visit-photo img, .homes-grid figure img, .vh-photo > img { scale: 1.1; }
-  .room-card:hover img, .tile-photo:hover img, .visit-photo:hover img, .homes-grid figure:hover img { scale: 1.16; }
-}
-
 /* ---------- Reduced motion: no movement at all ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  .room-card img, .tile-photo img, .visit-photo img, .homes-grid figure img, .vh-photo > img { animation: none !important; scale: 1 !important; translate: none !important; }
   .room-card:hover, .tile:hover, .how-grid li:hover, .fcard:hover, .pill:hover { transform: none; }
 }
 
 /* The Rooms row scrolls sideways, which also clips vertically: leave room for the lift and shadow */
 .rail { padding-top: 10px; padding-bottom: 30px; margin-top: 26px; }
+
+/* ---------- Scrolling performance ----------
+   Blurred see-through backgrounds (backdrop-filter) re-blur the page under them on every scrolled frame.
+   Near-solid backgrounds look the same here and cost nothing. */
+.nav, .glass, .hero-caption, .hero-arrow, .glass-dark { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.nav { background: rgba(255, 255, 255, 0.97); }
+.glass { background: rgba(251, 251, 253, 0.96); }
+.hero-caption { background: rgba(255, 255, 255, 0.95); }
+.glass-dark { background: rgba(29, 29, 31, 0.55); }
+/* Smaller shadow blur on big always-visible blocks */
+.hero-media { box-shadow: 0 18px 40px rgba(40, 30, 20, 0.14); }
+.quick-price { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.05); }
