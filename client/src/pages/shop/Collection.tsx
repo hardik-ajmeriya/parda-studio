@@ -63,6 +63,11 @@ export function Collection() {
     return l;
   }, [all, view, qualities, lights, colours, sort]);
   const active = qualities.length + lights.length + colours.length;
+  // Only offer colours some fabric actually comes in (plus any already picked, so it can be cleared).
+  const shopColours = useMemo(() => {
+    const have = new Set(all.flatMap((f) => f.colours.map((c) => c.name.toLowerCase())));
+    return SWATCHES.filter((c) => have.has(c.toLowerCase()) || colours.includes(c));
+  }, [all, colours]);
   const title = CATS.find((c) => c.key === view)?.label ?? 'All fabrics';
 
   return (
@@ -97,7 +102,7 @@ export function Collection() {
             </fieldset>
             <fieldset><legend>Colour</legend>
               <div className="colour-grid">
-                {SWATCHES.map((c) => (
+                {shopColours.map((c) => (
                   <button key={c} type="button" aria-pressed={colours.includes(c)} aria-label={c} title={c} onClick={() => toggle('colour', colours, c)}>
                     <ColourDot name={c} size={32} ring={colours.includes(c)} />
                   </button>
@@ -118,7 +123,8 @@ export function Collection() {
               <label className="sort">Sort <select value={sort} onChange={(e) => set('sort', e.target.value === 'popular' ? null : e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             </div>
             {cat.error && <p className="err">Fabrics could not load. Is the server running?</p>}
-            {cat.ready && !list.length && <div className="empty"><b>Nothing matches all of these.</b><span className="muted">Try fewer filters, or ask the AI stylist to suggest something close.</span></div>}
+            {cat.ready && !cat.error && !all.length && <div className="empty"><b>No fabrics in the shop yet.</b><span className="muted">The owner adds them in Admin → Fabrics. For a demo shop, run <code>npm run seed:demo</code>.</span></div>}
+            {cat.ready && all.length > 0 && !list.length && <div className="empty"><b>Nothing matches all of these.</b><span className="muted">Try fewer filters, or ask the AI stylist to suggest something close.</span></div>}
             <div className="fgrid">
               {list.map((f) => (<FabricCard key={f._id} f={f} />)).flatMap((card, i) => (i === 4 ? [<AiTile key="ai" />, card] : [card]))}
               {list.length > 0 && list.length <= 4 && <AiTile />}
