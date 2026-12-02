@@ -1,0 +1,90 @@
+/* Motion for the customer site. Only transform, opacity and filter animate (GPU friendly, 60fps).
+   Everything is switched off for visitors who prefer reduced motion. */
+:root { --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1); --ease-soft: cubic-bezier(0.4, 0, 0.2, 1); }
+
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h, 64px) + 16px); }
+
+/* ---------- Scroll reveal (set up by useMotion) ---------- */
+.reveal-ready [data-reveal] {
+  opacity: 0; transform: translate3d(0, 28px, 0);
+  transition: opacity 0.8s var(--ease-out), transform 0.9s var(--ease-out);
+  transition-delay: var(--d, 0ms);
+}
+.reveal-ready [data-reveal].in { opacity: 1; transform: none; }
+/* Photos and big cards: a touch of scale instead of a long slide */
+.reveal-ready .hero-media[data-reveal], .reveal-ready .rail > .room-card[data-reveal], .reveal-ready .homes-grid > [data-reveal],
+.reveal-ready .vh-photo[data-reveal], .reveal-ready .fd-gallery[data-reveal] { transform: translate3d(0, 20px, 0) scale(0.98); }
+/* Hero text arrives first, photo slightly after */
+.reveal-ready .hero-media[data-reveal] { transition-delay: 180ms; }
+
+/* ---------- Navbar ---------- */
+.nav { transition: box-shadow 0.3s var(--ease-soft), background 0.3s var(--ease-soft); }
+.nav.scrolled { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.06); }
+.nav-panel:not([hidden]) { animation: drop-in 0.22s var(--ease-out); transform-origin: 20% 0; }
+@keyframes drop-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.98); } to { opacity: 1; transform: none; } }
+.nav-mobile:not([hidden]) { animation: fade-up 0.25s var(--ease-out); }
+@keyframes fade-up { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+
+/* ---------- Buttons ---------- */
+.pill, .qp-cta, .hero-arrow, .round-btn, .nav-icon {
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), background-color 0.2s, color 0.2s, opacity 0.2s;
+}
+.pill:hover, .qp-cta:hover { transform: translate3d(0, -1px, 0); box-shadow: 0 8px 20px rgba(0, 113, 227, 0.22); }
+.pill-grey:hover, .pill-white:hover, .pill-ghost:hover, .pill-greyish:hover, .pill-outline:hover { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08); }
+.pill:active, .qp-cta:active, .hero-arrow:active, .round-btn:active { transform: scale(0.97); transition-duration: 0.08s; }
+.hero-arrow:hover, .round-btn:hover { transform: scale(1.06); }
+.pill:disabled:hover { transform: none; box-shadow: none; }
+
+/* ---------- Image hover: slow zoom inside rounded frames ---------- */
+.room-card img, .tile-photo img, .visit-photo img, .homes-grid figure img, .how-grid li img, .idea img, .fcard-img img:first-child, .hero-caption, .nav-card img {
+  transition: scale 1s var(--ease-out), transform 1s var(--ease-out), filter 0.4s var(--ease-soft);
+}
+.room-card:hover img, .tile-photo:hover img, .visit-photo:hover img, .homes-grid figure:hover img, .how-grid li:hover img, .idea:hover img, .fcard-img:hover img:first-child { scale: 1.06; transform: none; }
+.nav-card:hover img { filter: brightness(1.05) saturate(1.05); }
+.light-item img, .mini img { transition: filter 0.4s var(--ease-soft), box-shadow 0.4s var(--ease-out); }
+.light-item:hover img, .mini:hover img { filter: brightness(1.04); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.12); }
+
+/* ---------- Cards lift on hover ---------- */
+.room-card, .tile, .how-grid li, .idea, .review-card, .card, .opt-card, .ai-tile, .mini, .quick-price, .nav-card {
+  transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out), background-color 0.2s;
+}
+.room-card:hover, .tile:hover, .how-grid li:hover, .ai-tile:hover { transform: translate3d(0, -6px, 0); box-shadow: 0 22px 44px rgba(0, 0, 0, 0.12); }
+.idea:hover, .review-card:hover, .mini:hover, .nav-card:hover { transform: translate3d(0, -3px, 0); }
+.opt-card:hover:not(:disabled) { transform: translate3d(0, -2px, 0); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08); }
+.fcard { transition: transform 0.45s var(--ease-out); }
+.fcard:hover { transform: translate3d(0, -4px, 0); }
+
+/* ---------- Text links: underline that draws in ---------- */
+.ft-col a, .nav-panel-more a, .more, .link, .crumbs a {
+  background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat;
+  background-size: 0% 1px; background-position: 0 100%; transition: background-size 0.35s var(--ease-out), color 0.2s;
+}
+.ft-col a:hover, .nav-panel-more a:hover, .more:hover, .link:hover, .crumbs a:hover { background-size: 100% 1px; text-decoration: none; }
+.more svg, .link svg { transition: transform 0.3s var(--ease-out); }
+.more:hover svg, .link:hover svg { transform: translate3d(3px, 0, 0); }
+
+/* Chips and swatches */
+.cat-chip img, .swatches a, .fd-colours button, .fd-thumbs button { transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out); }
+.cat-chip:hover img, .fd-thumbs button:hover { transform: translate3d(0, -3px, 0); }
+.swatches a:hover, .fd-colours button:hover { transform: scale(1.1); }
+
+/* ---------- Parallax on big photos (browsers with scroll-driven animations; runs off the main thread) ---------- */
+@supports (animation-timeline: view()) {
+  .room-card img, .tile-photo img, .visit-photo img, .homes-grid figure img, .vh-photo > img {
+    animation: drift linear both; animation-timeline: view(); animation-range: entry 0% exit 100%;
+  }
+  @keyframes drift { from { translate: 0 -5%; } to { translate: 0 5%; } }
+  .room-card img, .tile-photo img, .visit-photo img, .homes-grid figure img, .vh-photo > img { scale: 1.1; }
+  .room-card:hover img, .tile-photo:hover img, .visit-photo:hover img, .homes-grid figure:hover img { scale: 1.16; }
+}
+
+/* ---------- Reduced motion: no movement at all ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .room-card img, .tile-photo img, .visit-photo img, .homes-grid figure img, .vh-photo > img { animation: none !important; scale: 1 !important; translate: none !important; }
+  .room-card:hover, .tile:hover, .how-grid li:hover, .fcard:hover, .pill:hover { transform: none; }
+}
+
+/* The Rooms row scrolls sideways, which also clips vertically: leave room for the lift and shadow */
+.rail { padding-top: 10px; padding-bottom: 30px; margin-top: 26px; }

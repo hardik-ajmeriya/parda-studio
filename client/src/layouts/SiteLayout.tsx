@@ -5,6 +5,7 @@ import { Chat } from '../components/Icons';
 import { DEMO, SITE, whatsappLink } from '../config/site';
 import { DemoBanner } from '../components/DemoBanner';
 import { photo } from '../lib/photos';
+import { useMotion } from '../lib/useMotion';
 
 // "Shop" dropdown: three product types with a photo, plus quick links.
 const SHOP = [
@@ -28,8 +29,9 @@ export function SiteLayout() {
   // Hash links (e.g. /#stylist) scroll to the section after the page renders.
   useEffect(() => {
     if (loc.hash) requestAnimationFrame(() => document.getElementById(loc.hash.slice(1))?.scrollIntoView());
-    else window.scrollTo(0, 0);
+    else window.scrollTo({ top: 0, behavior: 'instant' }); // new page starts at the top without a smooth scroll
   }, [loc.pathname, loc.hash]);
+  useMotion(loc.pathname);
   // Close the dropdown on outside click or Escape.
   useEffect(() => {
     if (!shop && !open) return;
