@@ -1,7 +1,5 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import fs from 'node:fs';
-import path from 'node:path';
 import crypto from 'node:crypto';
 import multer from 'multer';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
@@ -14,17 +12,12 @@ import { aiEnabled, askClaude, parseJsonReply, type ImageBlock } from '../ai/cla
 import { templateDescription } from './fabric-text.js';
 import { StockMove } from '../../models/StockMove.js';
 import { moveStock, setStock } from '../stock/stock.service.js';
+import { deleteFile, readFile, saveFile } from '../../lib/files.js';
 
-export const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
-const FABRIC_DIR = path.join(UPLOAD_ROOT, 'fabrics');
-fs.mkdirSync(FABRIC_DIR, { recursive: true });
 
 const MIME_EXT: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 const imageUpload = multer({
-  storage: multer.diskStorage({
-    destination: FABRIC_DIR,
-    filename: (_req, file, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${MIME_EXT[file.mimetype]}`),
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 6 },
   fileFilter: (_req, file, cb) => (MIME_EXT[file.mimetype] ? cb(null, true) : cb(new AppError(400, 'BAD_FILE', 'Only JPG, PNG or WebP photos'))),
 });
@@ -140,7 +133,7 @@ adminFabricsRouter.patch('/:id', validateBody(updateSchema), async (req, res) =>
   // Stock changes always go through the stock log.
   if (typeof set.stockMetres === 'number') { await setStock(id, set.stockMetres, 'adjust', { by: req.auth!.sub, note: 'Edited in fabric form' }); delete set.stockMetres; }
   if (set.description) { for (const [k, v] of Object.entries(set.description as object)) set[`description.${k}`] = v; delete set.description; }
-  const f = Object.keys(set).length ? await Fabric.findByIdAndUpdate(id, { $set: set }, { new: true, runValidators: true }).lean() : await Fabric.findById(id).lean();
+  const f = Object.keys(set).length ? await Fabric.findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after', runValidators: true }).lean() : await Fabric.findById(id).lean();
   if (!f) throw new AppError(404, 'NOT_FOUND', 'Fabric not found');
   return ok(res, f);
 });
@@ -171,11 +164,10 @@ adminFabricsRouter.get('/:id/stock', async (req, res) => {
 // Remove one photo (and its file if it was uploaded here).
 adminFabricsRouter.delete('/:id/images', validateBody(z.object({ url: z.string().min(1).max(300) })), async (req, res) => {
   const url = req.body.url as string;
-  const f = await Fabric.findByIdAndUpdate(toId(req.params.id, 'Fabric'), { $pull: { images: { url } } }, { new: true }).lean();
+  const f = await Fabric.findByIdAndUpdate(toId(req.params.id, 'Fabric'), { $pull: { images: { url } } }, { returnDocument: 'after' }).lean();
   if (!f) throw new AppError(404, 'NOT_FOUND', 'Fabric not found');
   if (url.startsWith('/uploads/fabrics/')) {
-    const file = path.join(UPLOAD_ROOT, url.replace('/uploads/', ''));
-    if (file.startsWith(FABRIC_DIR) && !(await Fabric.exists({ 'images.url': url }))) fs.rmSync(file, { force: true });
+    if (!(await Fabric.exists({ 'images.url': url }))) await deleteFile(url);
   }
   return ok(res, { images: f.images });
 });
@@ -196,12 +188,15 @@ adminFabricsRouter.post('/:id/images', imageUpload.array('images', 6), async (re
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   if (!files.length) throw new AppError(400, 'BAD_FILE', 'Attach one or more photos as "images"');
   const kind = ['room', 'closeup', 'drape', 'swatch'].includes(req.body?.kind) ? req.body.kind : 'room';
-  const added = files.map((f) => ({ url: `/uploads/fabrics/${f.filename}`, kind }));
-  const fabric = await Fabric.findByIdAndUpdate(toId(req.params.id, 'Fabric'), { $push: { images: { $each: added } } }, { new: true }).lean();
-  if (!fabric) {
-    for (const f of files) fs.rmSync(f.path, { force: true });
-    throw new AppError(404, 'NOT_FOUND', 'Fabric not found');
+  const id = toId(req.params.id, 'Fabric');
+  if (!(await Fabric.exists({ _id: id }))) throw new AppError(404, 'NOT_FOUND', 'Fabric not found');
+  const added = [];
+  for (const f of files) {
+    const url = await saveFile(`fabrics/${Date.now()}-${crypto.randomBytes(6).toString('hex')}${MIME_EXT[f.mimetype]}`, f.buffer, f.mimetype);
+    added.push({ url, kind });
   }
+  const fabric = await Fabric.findByIdAndUpdate(id, { $push: { images: { $each: added } } }, { returnDocument: 'after' }).lean();
+  if (!fabric) throw new AppError(404, 'NOT_FOUND', 'Fabric not found');
   return ok(res, { added, images: fabric.images }, 201);
 });
 
@@ -217,10 +212,8 @@ adminFabricsRouter.post('/:id/ai-description', validateBody(aiSchema), async (re
       const content: (ImageBlock | { type: 'text'; text: string })[] = [];
       const local = o.useImages ? f.images?.find((i) => i.url.startsWith('/uploads/')) : undefined;
       if (local) {
-        const file = path.join(UPLOAD_ROOT, local.url.replace('/uploads/', ''));
-        const ext = path.extname(file).toLowerCase();
-        const media = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
-        if (fs.existsSync(file)) { content.push({ type: 'image', source: { type: 'base64', media_type: media, data: fs.readFileSync(file).toString('base64') } }); usedImage = true; }
+        const file = await readFile(local.url);
+        if (file) { content.push({ type: 'image', source: { type: 'base64', media_type: file.contentType as ImageBlock['source']['media_type'], data: file.data.toString('base64') } }); usedImage = true; }
       }
       const facts = { name: f.name, category: f.category, quality: f.quality, type: f.type, lightControl: f.lightControl, composition: f.composition, colours: f.colours?.map((c) => c.name), bestFor: f.bestFor };
       content.push({ type: 'text', text: JSON.stringify(facts) });

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Logo } from '../components/Logo';
 import { Chat } from '../components/Icons';
-import { SITE, whatsappLink } from '../config/site';
+import { DEMO, SITE, whatsappLink } from '../config/site';
+import { DemoBanner } from '../components/DemoBanner';
 
 const links = [
   ['/curtains', 'Curtains'], ['/curtains?type=sheer', 'Sheers'], ['/curtains?type=blinds', 'Blinds'],
@@ -21,6 +22,7 @@ export function SiteLayout() {
 
   return (
     <div className="site">
+      <DemoBanner />
       <header className={`gnav${open ? ' open' : ''}`}>
         <div className="gnav-inner">
           <Link to="/" className="brand"><Logo />{SITE.name}</Link>
@@ -47,7 +49,7 @@ export function SiteLayout() {
             <nav aria-label="Help"><div><b>Help</b><Link to="/visit">How to measure</Link><a href={whatsappLink('Hi, I want to check my order.')}>Track my order</a><Link to="/#visit">Questions</Link><Link to="/visit">Care guide</Link></div></nav>
             <div><b>Visit</b><span>{SITE.address}</span><span>{SITE.hours}</span><span>Call / WhatsApp {SITE.phone}</span></div>
           </div>
-          <div className="footer-bottom"><span>Copyright © {new Date().getFullYear()} {SITE.name}.</span><Link to="/visit">Privacy</Link><Link to="/visit">Terms</Link><Link to="/#stylist">How AI is used</Link><span>India</span></div>
+          <div className="footer-bottom"><span>Copyright © {new Date().getFullYear()} {SITE.name}.</span><Link to="/visit">Privacy</Link><Link to="/visit">Terms</Link><Link to="/#stylist">How AI is used</Link><span>India</span>{DEMO && <a href={SITE.builtBy.url} target="_blank" rel="noreferrer">Demo built by {SITE.builtBy.name}</a>}</div>
           <div className="wordmark" aria-hidden="true"><div>{SITE.name}</div></div>
         </div>
       </footer>

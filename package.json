@@ -13,10 +13,14 @@
     "db:up": "docker compose up -d mongo",
     "db:down": "docker compose down",
     "seed": "npm run seed -w server",
+    "seed:demo": "npm run seed:demo -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "test": "npm test -w server"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

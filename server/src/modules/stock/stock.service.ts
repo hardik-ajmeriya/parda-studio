@@ -9,7 +9,7 @@ export interface Move { change: number; balanceAfter: number }
 export async function moveStock(fabricId: unknown, change: number, reason: Reason, opts: { note?: string; orderId?: unknown; by?: string } = {}): Promise<Move | null> {
   const rounded = Math.round(change * 10) / 10;
   if (!rounded) return null;
-  const f = await Fabric.findByIdAndUpdate(fabricId as never, { $inc: { stockMetres: rounded } }, { new: true }).select('stockMetres name').lean();
+  const f = await Fabric.findByIdAndUpdate(fabricId as never, { $inc: { stockMetres: rounded } }, { returnDocument: 'after' }).select('stockMetres name').lean();
   if (!f) return null;
   const balanceAfter = Math.round((f.stockMetres ?? 0) * 10) / 10;
   if (balanceAfter !== f.stockMetres) await Fabric.updateOne({ _id: f._id }, { stockMetres: balanceAfter });

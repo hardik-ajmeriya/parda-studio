@@ -74,7 +74,7 @@ leadsRouter.post('/', validateBody(createSchema), async (req, res) => {
 leadsRouter.get('/:id', async (req, res) => ok(res, await loadLeadDetail(toId(req.params.id, 'Lead'))));
 
 leadsRouter.patch('/:id', validateBody(updateSchema), async (req, res) => {
-  const lead = await Lead.findByIdAndUpdate(toId(req.params.id, 'Lead'), { $set: req.body }, { new: true, runValidators: true }).lean();
+  const lead = await Lead.findByIdAndUpdate(toId(req.params.id, 'Lead'), { $set: req.body }, { returnDocument: 'after', runValidators: true }).lean();
   if (!lead) throw new AppError(404, 'NOT_FOUND', 'Lead not found');
   return ok(res, lead);
 });

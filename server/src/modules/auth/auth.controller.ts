@@ -8,7 +8,7 @@ import {
 
 const BAD_LOGIN = new AppError(401, 'INVALID_LOGIN', 'Mobile number or password is wrong');
 
-function issueTokens(res: Response, user: { _id: unknown; role: string; tokenVersion?: number | null }) {
+export function issueTokens(res: Response, user: { _id: unknown; role: string; tokenVersion?: number | null }) {
   const sub = String(user._id);
   setRefreshCookie(res, signRefreshToken({ sub, v: user.tokenVersion ?? 0 }));
   return signAccessToken({ sub, role: user.role as Role });

@@ -158,7 +158,7 @@ adminVisitsRouter.patch('/:id', validateBody(updateSchema), async (req, res) => 
   const set: Record<string, unknown> = { ...b };
   // Giving a requested visit a time confirms it.
   if (b.startTime && !b.status) set.status = 'booked';
-  const visit = await Visit.findByIdAndUpdate(toId(req.params.id, 'Visit'), { $set: set }, { new: true, runValidators: true }).populate('assignedTo', 'name role').lean();
+  const visit = await Visit.findByIdAndUpdate(toId(req.params.id, 'Visit'), { $set: set }, { returnDocument: 'after', runValidators: true }).populate('assignedTo', 'name role').lean();
   if (!visit) throw new AppError(404, 'NOT_FOUND', 'Visit not found');
   const who = visit.assignedTo as unknown as { _id?: unknown } | null;
   return ok(res, { ...visit, warnings: await clashes({ ...visit, assignedTo: who?._id ?? null }) });

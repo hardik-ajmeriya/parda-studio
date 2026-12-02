@@ -1,11 +1,16 @@
 import { env } from './config/env.js';
 import { connectDb, disconnectDb } from './db/connect.js';
 import { createApp } from './app.js';
+import { startKeepAlive } from './lib/keepAlive.js';
+import { startDemo } from './demo/demo.service.js';
 
 async function main() {
   await connectDb(env.MONGO_URI);
-  const server = createApp().listen(env.PORT, () => console.log(`Parda Studio API on http://localhost:${env.PORT}`));
+  const server = createApp().listen(env.PORT, '0.0.0.0', () => console.log(`Parda Studio API on port ${env.PORT}`));
+  const stopKeepAlive = startKeepAlive();
+  await startDemo().catch((err) => console.error('Demo setup failed:', err.message));
   const shutdown = async () => {
+    stopKeepAlive?.();
     server.close();
     await disconnectDb();
     process.exit(0);

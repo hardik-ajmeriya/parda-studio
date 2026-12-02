@@ -10,6 +10,17 @@ const schema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_DAYS: z.coerce.number().int().positive().default(7),
+  // How many proxies sit in front of the API (Render = 1; Vercel rewrite + Render = 2). Used for client IPs in rate limits.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
+  // Public URL of this API. On Render, RENDER_EXTERNAL_URL is set for you.
+  PUBLIC_URL: z.string().url().optional(),
+  RENDER_EXTERNAL_URL: z.string().url().optional(),
+  // Pings the API's own public URL so a free host never puts it to sleep (production only).
+  KEEP_ALIVE: z.enum(['true', 'false']).default('true'),
+  KEEP_ALIVE_MINUTES: z.coerce.number().min(1).max(14).default(10),
+  // Public demo: one-tap demo logins and sample data that resets itself.
+  DEMO_MODE: z.enum(['true', 'false']).default('false'),
+  DEMO_RESET_HOURS: z.coerce.number().min(1).max(168).default(6),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -21,3 +32,5 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
+export const isDemo = env.DEMO_MODE === 'true';
+export const publicUrl = (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');

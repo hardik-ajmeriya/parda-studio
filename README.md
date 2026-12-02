@@ -33,6 +33,21 @@ Check it works:
 - http://localhost:5173 → website
 - http://localhost:5173/admin → admin login (uses the seeded owner)
 
+## Deploy (Vercel + Render)
+
+Website on Vercel, API on Render, database on MongoDB Atlas, all on free plans. Step by step: **[DEPLOY.md](DEPLOY.md)**.
+
+| File | Purpose |
+|---|---|
+| `render.yaml` | Render Blueprint for the API (build, start, health check, env vars) |
+| `client/vercel.json` | Vercel build + rewrites `/api` and `/uploads` to Render |
+| `.github/workflows/ci.yml` | Typecheck, tests and build on every push |
+| `.github/workflows/keep-alive.yml` | Pings the API every 10 minutes (backup keep-awake) |
+
+**Public demo:** with `DEMO_MODE=true` the admin login shows one-tap Owner / Staff / Fitter demo logins, and the
+sample data (19 leads, 18 quotes, 9 orders, 11 visits, 18 fabrics with stock history) resets every 6 hours.
+Locally: `npm run seed:demo`.
+
 ## Test with Bruno
 
 1. Bruno → Open Collection → `bruno` folder → environment **local**.
@@ -74,7 +89,7 @@ Stock never changes without a log line: orders take fabric out, cancelled orders
 | Admin: Settings | Built: price rules, website stock rules (hide out-of-stock, block quotes), team and roles, my account |
 | Out of stock on the website | Built: badge in the collection, notice + WhatsApp on the fabric page, not offered in the studio or by the AI stylist |
 
-Shop details (address, phone, WhatsApp, Google review link, rating, reviews) live in `client/src/config/site.ts`. Values in [brackets] must come from the shop.
+Shop details (address, phone, WhatsApp, rating, reviews) live in `client/src/config/site.ts`. They are filled with demo values (the shop is fictional and the site says so); a real shop replaces them and sets `VITE_DEMO=false`.
 Photos in `client/public/images` are sample catalogue photos: confirm the shop may use them before going live.
 
 AI is optional: add `ANTHROPIC_API_KEY` to `server/.env` for real AI replies. Without it the stylist uses simple built-in rules.

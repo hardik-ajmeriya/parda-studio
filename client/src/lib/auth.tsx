@@ -7,6 +7,7 @@ interface AuthState {
   user: User | null;
   ready: boolean;
   login: (phone: string, password: string) => Promise<void>;
+  demoLogin: (role: 'owner' | 'staff' | 'fitter') => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -35,13 +36,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(r.user);
   }, []);
 
+  const demoLogin = useCallback(async (role: 'owner' | 'staff' | 'fitter') => {
+    const r = await post<{ accessToken: string; user: User }>('/demo/login', { role });
+    setAccessToken(r.accessToken);
+    setUser(r.user);
+  }, []);
+
   const logout = useCallback(async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
     setAccessToken(null);
     setUser(null);
   }, []);
 
-  return <AuthContext.Provider value={{ user, ready, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, ready, login, demoLogin, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

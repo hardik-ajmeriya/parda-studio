@@ -117,14 +117,14 @@ ordersRouter.post('/:id/payments', validateBody(payment), async (req, res) => {
 
 const editSchema = z.object({ dueDate: ymd.optional() }).refine((b) => b.dueDate, { message: 'Nothing to update' });
 ordersRouter.patch('/:id', validateBody(editSchema), async (req, res) => {
-  const o = await Order.findByIdAndUpdate(toId(req.params.id, 'Order'), { $set: req.body }, { new: true }).lean();
+  const o = await Order.findByIdAndUpdate(toId(req.params.id, 'Order'), { $set: req.body }, { returnDocument: 'after' }).lean();
   if (!o) throw new AppError(404, 'NOT_FOUND', 'Order not found');
   return ok(res, o);
 });
 
 // The shop sent a review request on WhatsApp.
 ordersRouter.post('/:id/review-asked', async (req, res) => {
-  const o = await Order.findByIdAndUpdate(toId(req.params.id, 'Order'), { reviewAskedAt: new Date() }, { new: true }).select('reviewAskedAt').lean();
+  const o = await Order.findByIdAndUpdate(toId(req.params.id, 'Order'), { reviewAskedAt: new Date() }, { returnDocument: 'after' }).select('reviewAskedAt').lean();
   if (!o) throw new AppError(404, 'NOT_FOUND', 'Order not found');
   return ok(res, o);
 });

@@ -157,7 +157,7 @@ function VisitSheet({ v, team, fitter, onClose, onSaved }: { v: Visit; team: Mem
   return (
     <Sheet title={`${TYPE_LABEL[v.type]} · ${v.customer.name}`} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <p className="muted">{v.customer.phone} · {[v.address?.line1, v.address?.area].filter(Boolean).join(', ') || 'no address'}{v.windowsCount ? ` · ${v.windowsCount} windows` : ''}{v.needs?.length ? ` · ${v.needs.join(', ')}` : ''} · <b className="ink">{v.status}</b></p>
+        <p className="muted">{v.customer.phone} · {[v.address?.line1, v.address?.area].filter(Boolean).join(', ') || 'no address'}{v.windowsCount ? ` · ${v.windowsCount} window${v.windowsCount === 1 ? "" : "s"}` : ''}{v.needs?.length ? ` · ${v.needs.join(', ')}` : ''} · <b className="ink">{v.status}</b></p>
         <div className="row gap-10 links-row">
           {v.leadId && !fitter && <Link className="btn line small" to={`/admin/leads/${v.leadId}`}>Lead</Link>}
           {v.quoteId && !fitter && <Link className="btn line small" to={`/admin/quotes/${v.quoteId._id}`}>Quote {v.quoteId.number}</Link>}

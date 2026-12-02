@@ -1,0 +1,48 @@
+# Render Blueprint for the Parda Studio API.
+# Render dashboard → New → Blueprint → pick this repo. Fill the values marked "sync: false" when asked.
+services:
+  - type: web
+    name: parda-studio-api
+    runtime: node
+    plan: free
+    region: singapore # closest to India; use oregon / frankfurt for US / UK visitors
+    branch: main
+    buildCommand: npm ci --workspace server --include=dev && npm run build -w server
+    startCommand: npm start -w server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - server/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGO_URI # MongoDB Atlas connection string (free M0 cluster)
+        sync: false
+      - key: CORS_ORIGIN # your Vercel URL, e.g. https://parda-studio.vercel.app
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: TRUST_PROXY # Vercel rewrite + Render proxy
+        value: "2"
+      - key: STORAGE # keep uploaded photos in MongoDB (Render's free disk is wiped on every deploy)
+        value: mongo
+      - key: KEEP_ALIVE # the API pings itself so Render never puts it to sleep
+        value: "true"
+      - key: KEEP_ALIVE_MINUTES
+        value: "10"
+      - key: DEMO_MODE # one-tap demo logins + sample data that resets itself
+        value: "true"
+      - key: DEMO_RESET_HOURS
+        value: "6"
+      - key: ANTHROPIC_API_KEY # optional: real AI replies
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-haiku-4-5

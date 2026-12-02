@@ -9,7 +9,7 @@ import { Stylist } from './Stylist';
 import { HowItWorks } from './HowItWorks';
 import { Homes } from './Homes';
 import { Visit } from './Visit';
-import { SITE } from '../../config/site';
+import { DEMO, SITE } from '../../config/site';
 import '../../styles/home.css';
 
 const CHAPTERS = [['rooms', 'Rooms'], ['fabrics', 'Fabrics'], ['studio', 'Studio'], ['light', 'Light'], ['stylist', 'AI Stylist'], ['homes', 'Homes']];
@@ -28,7 +28,7 @@ export function Home() {
       <Hero />
       <section className="trust" aria-label="Why customers trust us">
         <div className="wrap trust-grid">
-          {[[SITE.rating, <>Google rating<br />{SITE.reviewCount} reviews</>], [SITE.fabricsInStore, <>Fabrics and<br />colours in store</>],
+          {[[SITE.rating, <>Google rating<br />{SITE.reviewCount} reviews{DEMO ? ' (sample)' : ''}</>], [SITE.fabricsInStore, <>Fabrics and<br />colours in store</>],
             ['Free', <>Measurement visit<br />with real samples</>], [`${SITE.stitchDays} days`, <>Stitched to your<br />exact size</>],
             ['₹/m', <>Every price shown,<br />line by line</>]].map(([big, small], i) => (
             <div key={i}><b>{big}</b><span>{small}</span></div>

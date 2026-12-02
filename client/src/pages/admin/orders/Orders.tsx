@@ -49,14 +49,14 @@ export function Orders() {
         </section>
         <div className="kanban">
           <section className="kcol"><header><i className="dot" />Quote sent<span>{board?.quoteSent.length ?? 0}</span></header>
-            {board?.quoteSent.map((q) => <a key={q._id} className="kcard" href={`/admin/quotes/${q._id}`}><span className="kc-top"><b>{q.customer.name}</b><b>{rupees(q.total)}</b></span><span className="muted">{q.number} · {q.windowsCount} windows · sent {dateShort(q.sentAt)}</span></a>)}
+            {board?.quoteSent.map((q) => <a key={q._id} className="kcard" href={`/admin/quotes/${q._id}`}><span className="kc-top"><b>{q.customer.name}</b><b>{rupees(q.total)}</b></span><span className="muted">{q.number} · {q.windowsCount} window{q.windowsCount === 1 ? "" : "s"} · sent {dateShort(q.sentAt)}</span></a>)}
           </section>
           {STAGES.map(([key, label, tone]) => (
             <section key={key} className="kcol"><header><i className={`dot ${tone}`} />{label}<span>{board?.columns[key]?.length ?? 0}</span></header>
               {board?.columns[key]?.map((o) => (
                 <button key={o._id} type="button" className="kcard" onClick={() => setSp({ open: o._id })}>
                   <span className="kc-top"><b>{o.customer.name}</b><b>{rupees(o.total)}</b></span>
-                  <span className="muted">{o.number} · {o.windowsCount} windows{o.dueDate ? ` · due ${dateShort(o.dueDate)}` : ''}</span>
+                  <span className="muted">{o.number} · {o.windowsCount} window{o.windowsCount === 1 ? "" : "s"}{o.dueDate ? ` · due ${dateShort(o.dueDate)}` : ''}</span>
                   <span className="kc-tags">{o.late && <span className="st red">Late</span>}{o.dueSoon && <span className="st orange">Due soon</span>}{o.balance > 0 && key === 'fitted' && <span className="st orange">{rupees(o.balance)} due</span>}</span>
                 </button>
               ))}

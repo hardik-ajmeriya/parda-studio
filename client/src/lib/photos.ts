@@ -10,6 +10,8 @@ const BY_SLUG: Record<string, string> = {
   'teal-plain': 'room-teal-chair', 'rose-blackout': 'pink-blue', 'graphite-dim-out': 'fab-grey-herring',
   'ivory-sheer': 'sheer-closeup', 'mist-sheer': 'room-mirror', 'sky-sheer': 'room-blue-sheer',
   'grey-roller-blind': 'room-arch-window',
+  'cream-jacquard': 'fab-cream-swirl', 'rust-velvet': 'hero-sheer-velvet', 'charcoal-herringbone': 'plaid-chair',
+  'white-zebra-blind': 'room-white-chair', 'blackout-lining': 'sheer-window-floor',
 };
 
 interface PhotoFabric { slug: string; images?: { url: string }[]; colours?: { name: string }[] }

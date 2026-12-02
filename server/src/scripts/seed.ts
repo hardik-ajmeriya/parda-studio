@@ -59,7 +59,7 @@ async function main() {
   for (const f of FABRICS) {
     // Stock is only set the first time; after that the shop's own numbers win.
     const { stockMetres, ...rest } = f;
-    const r = await Fabric.findOneAndUpdate({ slug: f.slug }, { $set: rest, $setOnInsert: { stockMetres } }, { upsert: true, new: true });
+    const r = await Fabric.findOneAndUpdate({ slug: f.slug }, { $set: rest, $setOnInsert: { stockMetres } }, { upsert: true, returnDocument: 'after' });
     if (!(await StockMove.exists({ fabricId: r._id }))) await StockMove.create({ fabricId: r._id, change: r.stockMetres ?? 0, balanceAfter: r.stockMetres ?? 0, reason: 'opening', note: 'Seed' });
   }
   console.log(`Fabrics: ${FABRICS.length} sample fabrics ready`);

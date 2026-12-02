@@ -6,6 +6,7 @@ const calls = vi.hoisted(() => ({ updates: [] as unknown[], pushed: [] as unknow
 vi.mock('./modules/stock/stock.service.js', () => ({ moveStock: async () => null, setStock: async () => null }));
 vi.mock('./models/Fabric.js', () => ({
   Fabric: {
+    exists: async () => true,
     findOne: (match: { name?: RegExp }) => ({ select: () => ({ lean: async () => (match.name && (match.name.test('Honey linen') || match.name.test('Sand slub')) ? { _id: 'f1' } : null) }) }),
     updateOne: async (match: { name?: RegExp; slug?: string }, u: unknown) => {
       calls.updates.push([match, u]);
