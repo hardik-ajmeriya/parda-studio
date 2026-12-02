@@ -8,3 +8,10 @@ server/uploads/
 bruno/.env
 .env.*
 !.env.example
+
+# Local-only: portfolio screenshots, OS/editor files
+upwork-portfolio/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
